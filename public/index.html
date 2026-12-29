@@ -7,11 +7,23 @@
   <meta name="description" content="WAVELY is a New Year 2027 keepsake. Create and customize your own message bottle, share one personal link, and collect signed wishes from the people you love.">
   <meta name="theme-color" content="#071A33">
   <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="/">
   <meta property="og:title" content="WAVELY — New Year 2027">
   <meta property="og:description" content="A new year. A thousand wishes. Create your own message bottle and let your wishes find their way.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="WAVELY">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="/">
+  <meta property="og:image" content="/assets/images/og-wavely.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="WAVELY — Let your wishes find their way.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="WAVELY — Let your wishes find their way.">
+  <meta name="twitter:description" content="A new year. A thousand wishes. Create your own message bottle and let your wishes find their way.">
+  <meta name="twitter:image" content="/assets/images/og-wavely.png">
+  <meta name="twitter:image:alt" content="WAVELY — Let your wishes find their way.">
   <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,6 +91,42 @@
             <p class="hero__note">No accounts. No feeds. Just wishes.</p>
           </div>
           <div class="hero__art" id="hero-art" data-reveal></div>
+        </div>
+      </section>
+
+      <section class="countdown-section" aria-labelledby="countdown-title">
+        <div class="container">
+          <div class="countdown-panel" id="new-year-countdown" data-state="counting" data-target="2027-01-01T00:00:00+08:00" data-timezone="Asia/Manila">
+            <div class="countdown-panel__glow" aria-hidden="true"></div>
+            <p class="eyebrow eyebrow--center">New Year 2027 · Asia/Manila</p>
+            <div class="countdown__heading" aria-live="polite">
+              <h2 class="countdown__title" id="countdown-title">Counting down to 2027</h2>
+              <p class="countdown__subtitle" id="countdown-subtitle">New Year begins January 1, 2027 at 12:00 AM in Asia/Manila (UTC+8).</p>
+            </div>
+            <div class="countdown__timer" id="countdown-timer" role="timer" aria-live="off" aria-label="Time remaining until New Year 2027 in Asia/Manila">
+              <div class="countdown__unit">
+                <span class="countdown__value" id="countdown-days">00</span>
+                <span class="countdown__label">Days</span>
+              </div>
+              <div class="countdown__unit">
+                <span class="countdown__value" id="countdown-hours">00</span>
+                <span class="countdown__label">Hours</span>
+              </div>
+              <div class="countdown__unit">
+                <span class="countdown__value" id="countdown-minutes">00</span>
+                <span class="countdown__label">Minutes</span>
+              </div>
+              <div class="countdown__unit">
+                <span class="countdown__value" id="countdown-seconds">00</span>
+                <span class="countdown__label">Seconds</span>
+              </div>
+            </div>
+            <div class="countdown__celebration" id="countdown-celebration" hidden aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5l2.1 5.4 5.4 2.1-5.4 2.1L12 17.5l-2.1-5.4L4.5 10l5.4-2.1z" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5l2.1 5.4 5.4 2.1-5.4 2.1L12 17.5l-2.1-5.4L4.5 10l5.4-2.1z" fill="currentColor" opacity=".7"/></svg>
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5l2.1 5.4 5.4 2.1-5.4 2.1L12 17.5l-2.1-5.4L4.5 10l5.4-2.1z" fill="currentColor" opacity=".5"/></svg>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -296,7 +344,7 @@
 
       <div class="footer-bottom">
         <p>© 2027 WAVELY. All rights reserved.</p>
-        <p>New Year 2027 Edition · Frontend preview</p>
+        <p>New Year 2027 Edition</p>
       </div>
     </div>
   </footer>
@@ -320,7 +368,7 @@
           <p class="preview-modal__owner" id="preview-owner"></p>
           <h3 id="preview-title"></h3>
           <p class="preview-modal__intro" id="preview-intro"></p>
-          <div class="preview-modal__note">This is a frontend preview. Nothing is saved to a server yet.</div>
+          <div class="preview-modal__note" id="preview-note">Your bottle is saved securely when you choose Create My Bottle.</div>
           <div class="dialog-actions">
             <button class="button button--secondary" type="button" data-close-dialog>Keep customizing</button>
             <button class="button button--primary" type="button" id="preview-create-button">Create My Bottle</button>
@@ -330,7 +378,7 @@
     </div>
   </dialog>
 
-  <dialog class="app-dialog app-dialog--wide share-dialog" id="share-dialog" aria-labelledby="share-dialog-title">
+    <dialog class="app-dialog app-dialog--wide share-dialog" id="share-dialog" aria-labelledby="share-dialog-title">
     <div class="dialog-card share-modal">
       <button class="dialog-close" type="button" data-close-dialog aria-label="Close share dialog">
         <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -340,20 +388,23 @@
         <div class="share-modal__content">
           <p class="eyebrow">Share your bottle</p>
           <h2 id="share-dialog-title">Let the wishes find their way.</h2>
+          <p class="share-bottle-meta" id="share-bottle-meta"></p>
           <p class="share-modal__copy" id="share-dialog-copy">Send this link to the people you love. They don’t need an account — just a name and a wish.</p>
 
           <div class="share-link-box">
             <label class="share-link-box__label" for="share-link-input">Your bottle link</label>
             <div class="share-link-row">
-              <input id="share-link-input" type="text" readonly aria-label="Demo bottle link">
+              <input id="share-link-input" type="text" readonly aria-label="Bottle link">
               <button class="button button--primary button--compact" id="share-copy-button" type="button">Copy Link</button>
             </div>
-            <p class="share-link-box__note">Demo link placeholder — real link generation arrives with the backend.</p>
+            <p class="share-link-box__note" id="share-link-note">Anyone with this link can open your bottle. Your owner key is never included.</p>
           </div>
 
           <div class="share-modal__actions">
-            <button class="button button--secondary button--compact" id="share-native-button" type="button" hidden>Share via device</button>
-            <button class="button button--ghost button--compact" id="share-caption-button" type="button">Copy caption</button>
+            <button class="button button--secondary button--compact" id="share-native-button" type="button">Share via Device</button>
+            <button class="button button--ghost button--compact" id="share-caption-button" type="button">Copy Caption</button>
+            <button class="button button--secondary button--compact" id="share-story-download" type="button">Download Story Card</button>
+            <button class="button button--ghost button--compact" id="share-story-regenerate" type="button">Refresh Preview</button>
           </div>
 
           <div class="share-instructions">
@@ -361,13 +412,13 @@
             <ol>
               <li>Copy your bottle link.</li>
               <li>Send it to friends or family with a short note.</li>
-              <li>They open the link, write a wish, and sign their name.</li>
+              <li>They open the link and leave a wish — no account needed.</li>
             </ol>
           </div>
 
           <div class="share-story-tip">
             <h3>For your Instagram Story</h3>
-            <p>Screenshot or save the card on the left, add it to your Story, and paste your bottle link into the link sticker. WAVELY doesn’t post to Instagram for you.</p>
+            <p>Download the 1080 × 1920 story card on the left, add it to your Instagram Story, and use Instagram’s Link sticker to attach your bottle link. The image itself is not clickable, and WAVELY never posts to Instagram for you.</p>
           </div>
         </div>
       </div>

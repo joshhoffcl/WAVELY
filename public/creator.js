@@ -4,7 +4,6 @@ import {
   DECORATIONS,
   DEFAULT_DRAFT,
   STOPPERS,
-  createBottleFromDraft,
   createDraftFromBottle,
   getBottleColorName,
   getOptionName,
@@ -12,6 +11,10 @@ import {
   updateBottle,
 } from "./demo.js";
 import { createBottleArtwork, createOptionIcon } from "./art.js";
+import { ApiError, createBottle, describeApiError } from "./api.js";
+import { normalizeBottleFromApi, toApiAppearance } from "./bottle-model.js";
+import { renderCreationSuccess } from "./creation-success.js";
+import { saveOwnerKey } from "./owner-key.js";
 import {
   closeDialog,
   escapeHtml,
@@ -95,7 +98,9 @@ function updateCaption(draft) {
 function updateIntroCount(draft) {
   const count = document.getElementById("creator-intro-count");
   if (count) {
-    count.textContent = `${[...draft.intro].length} / 280`;
+    const length = [...draft.intro].length;
+    count.textContent = `${length} / 250`;
+    count.classList.toggle("is-near-limit", length > 225);
   }
 }
 
@@ -132,12 +137,12 @@ function validateDraft(draft) {
 
   if (!title) {
     errors.title = "Please give your bottle a title.";
-  } else if ([...title].length > 60) {
-    errors.title = "Keep the title to 60 characters or fewer.";
+  } else if ([...title].length > 70) {
+    errors.title = "Keep the title to 70 characters or fewer.";
   }
 
-  if ([...intro].length > 280) {
-    errors.intro = "Keep the note to 280 characters or fewer.";
+  if ([...intro].length > 250) {
+    errors.intro = "Keep the note to 250 characters or fewer.";
   }
 
   return errors;
@@ -157,6 +162,8 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
   const draft = { ...sourceDraft };
   const isEdit = mode === "edit" && state.hasBottle;
 
+  document.title = "Bottle Studio — WAVELY";
+
   container.innerHTML = `<div class="container app-container">
     <div class="studio-header">
       <div class="studio-header__copy">
@@ -169,8 +176,8 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
         <p class="app-subtitle">Choose a look, write a few words, and watch your bottle take shape.</p>
       </div>
       <div class="studio-header__meta">
-        <span class="demo-badge"><span class="demo-badge__dot"></span>Frontend demo</span>
-        <p class="demo-note">Nothing is saved to a server yet.</p>
+        <span class="demo-badge"><span class="demo-badge__dot"></span>${isEdit ? "Frontend demo" : "Secure bottle creation"}</span>
+        <p class="demo-note">${isEdit ? "Nothing is saved to a server." : "Your bottle is saved when you create it."}</p>
       </div>
     </div>
 
@@ -199,16 +206,16 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
               <label class="field__label" for="creator-title">Bottle title</label>
               <span class="field__required">Required</span>
             </div>
-            <input class="field__input" id="creator-title" name="title" type="text" maxlength="60" placeholder="e.g. A Bottle of Little Hopes" value="${escapeHtml(draft.title)}" aria-describedby="creator-title-error">
+            <input class="field__input" id="creator-title" name="title" type="text" maxlength="70" placeholder="e.g. A Bottle of Little Hopes" value="${escapeHtml(draft.title)}" aria-describedby="creator-title-error">
             <p class="field__error" id="creator-title-error" role="alert" hidden></p>
           </div>
 
           <div class="field">
             <div class="field__label-row">
               <label class="field__label" for="creator-intro">Short introductory note</label>
-              <span class="field__count" id="creator-intro-count">0 / 280</span>
+              <span class="field__count" id="creator-intro-count">0 / 250</span>
             </div>
-            <textarea class="field__textarea" id="creator-intro" name="intro" rows="3" maxlength="280" placeholder="A little note for the people who open your bottle..." aria-describedby="creator-intro-error">${escapeHtml(draft.intro)}</textarea>
+            <textarea class="field__textarea" id="creator-intro" name="intro" rows="3" maxlength="250" placeholder="A little note for the people who open your bottle..." aria-describedby="creator-intro-error">${escapeHtml(draft.intro)}</textarea>
             <p class="field__error" id="creator-intro-error" role="alert" hidden></p>
           </div>
         </section>
@@ -277,13 +284,14 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
           </fieldset>
         </section>
 
+        <div class="submit-error" id="creator-submit-error" role="alert" hidden></div>
         <div class="studio-actions">
           <a class="button button--ghost" href="#/">Back</a>
           <button class="button button--ghost" type="button" id="creator-reset">Reset Customization</button>
           <button class="button button--secondary" type="button" id="creator-preview">Preview Bottle</button>
           <button class="button button--primary" type="submit" id="creator-submit">${isEdit ? "Update My Bottle" : "Create My Bottle"}</button>
         </div>
-        <p class="demo-note demo-note--center">Frontend demo only — your bottle lives in this browser tab and is not saved to a server.</p>
+        <p class="demo-note demo-note--center">${isEdit ? "Frontend demo only — your bottle lives in this browser tab and is not saved to a server." : "Your bottle is stored securely. You’ll get a private owner key to manage it."}</p>
       </form>
 
       <aside class="studio-preview" aria-label="Live bottle preview">
@@ -299,7 +307,7 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
             <p class="stage-caption__intro" id="creator-caption-intro"></p>
           </div>
         </div>
-        <p class="studio-preview__hint">Every change appears here instantly. Your bottle is a frontend preview only.</p>
+        <p class="studio-preview__hint">${isEdit ? "Every change appears here instantly. Your bottle is a frontend preview only." : "Every change appears here instantly. Create your bottle when it feels right."}</p>
       </aside>
     </div>
   </div>`;
@@ -342,9 +350,50 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
     }
   };
 
-  const submitCreator = () => {
+  const submitButton = container.querySelector("#creator-submit");
+  const submitError = container.querySelector("#creator-submit-error");
+  let submitting = false;
+
+  const setSubmitError = (message) => {
+    if (!submitError) {
+      return;
+    }
+    submitError.textContent = message;
+    submitError.hidden = !message;
+  };
+
+  const applyServerValidationErrors = (error) => {
+    const errors = {};
+    const details = Array.isArray(error.details) ? error.details : [];
+    for (const detail of details) {
+      if (!detail || typeof detail.field !== "string") {
+        continue;
+      }
+      if (detail.field === "ownerName") {
+        errors.ownerName = detail.message;
+      } else if (detail.field === "title") {
+        errors.title = detail.message;
+      } else if (detail.field === "note") {
+        errors.intro = detail.message;
+      }
+    }
+    showErrors(errors);
+    const firstField = ["ownerName", "title", "intro"].find((field) => errors[field]);
+    if (firstField) {
+      form.elements[firstField]?.focus();
+      return "Please check the highlighted fields and try again.";
+    }
+    return describeApiError(error, "Please check your bottle details and try again.");
+  };
+
+  const submitCreator = async () => {
+    if (submitting) {
+      return;
+    }
+
     const errors = validateDraft(draft);
     showErrors(errors);
+    setSubmitError("");
     const firstInvalid = Object.keys(errors)[0];
     if (firstInvalid) {
       form.elements[firstInvalid]?.focus();
@@ -367,9 +416,55 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
       return;
     }
 
-    createBottleFromDraft(draft);
-    navigate("#/owner");
-    showToast("Demo bottle created — saved in this tab only.", { tone: "success" });
+    submitting = true;
+    form?.setAttribute("aria-busy", "true");
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Creating…";
+    }
+
+    try {
+      const payload = await createBottle({
+        ownerName: draft.ownerName.trim(),
+        title: draft.title.trim(),
+        note: draft.intro.trim(),
+        appearance: toApiAppearance(draft),
+        messageVisibility: "owner-only",
+      });
+      const bottle = normalizeBottleFromApi(payload.bottle);
+      let keyPersisted = false;
+      try {
+        keyPersisted = saveOwnerKey(bottle.id, payload.ownerKey);
+      } catch {
+        keyPersisted = false;
+      }
+      renderCreationSuccess(container, {
+        bottle,
+        ownerKey: payload.ownerKey,
+        shareUrl: payload.shareUrl,
+        keyPersisted,
+        onCreateAnother: () => renderCreatorView(container, { mode: "create" }),
+      });
+    } catch (error) {
+      let message;
+      if (error instanceof ApiError && error.code === "validation_error") {
+        message = applyServerValidationErrors(error);
+      } else {
+        message = describeApiError(
+          error,
+          "We couldn’t create your bottle right now. Please try again.",
+        );
+      }
+      setSubmitError(message);
+      showToast(message, { tone: "error" });
+    } finally {
+      submitting = false;
+      form?.removeAttribute("aria-busy");
+      if (submitButton && submitButton.isConnected) {
+        submitButton.disabled = false;
+        submitButton.textContent = isEdit ? "Update My Bottle" : "Create My Bottle";
+      }
+    }
   };
 
   const openPreview = () => {
@@ -397,6 +492,12 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
     if (previewIntro) {
       previewIntro.textContent =
         draft.intro.trim() || "A short note for your visitors will appear here.";
+    }
+    const previewNote = previewDialog.querySelector(".preview-modal__note");
+    if (previewNote) {
+      previewNote.textContent = isEdit
+        ? "Your changes are saved when you choose Update My Bottle."
+        : "Your bottle is saved securely when you choose Create My Bottle.";
     }
     if (previewCreate) {
       previewCreate.textContent = isEdit ? "Update My Bottle" : "Create My Bottle";

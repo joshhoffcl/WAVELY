@@ -1,37 +1,239 @@
-import { sendMethodNotAllowed, sendNotImplemented } from "../lib/http.js";
-
-// Phase 1 scaffold. Planned contract:
-// POST   /api/bottles      -> create a bottle and return its one-time owner key (Phase 2)
-// GET    /api/bottles?id=  -> read public bottle data, respecting privacy (Phase 2)
-// PATCH  /api/bottles?id=  -> update settings and pause/resume submissions (Phase 2)
-// DELETE /api/bottles?id=  -> delete the bottle and its messages (Phase 2)
+import {
+  sendJson,
+  sendMethodNotAllowed,
+  sendNoContent,
+} from "../lib/http.js";
+import {
+  BottleCollisionError,
+  BOTTLE_CREATE_RATE_LIMIT,
+  createBottleRecord,
+  deleteBottleRecord,
+  getBottleRecord,
+  toOwnerBottle,
+  toPublicBottle,
+  updateBottleRecord,
+} from "../lib/bottles.js";
+import {
+  RequestError,
+  getQueryParam,
+  readJsonBody,
+} from "../lib/request.js";
+import {
+  StoreConfigError,
+  StoreRequestError,
+} from "../lib/store.js";
+import {
+  consumeRateLimit,
+  extractBearerToken,
+  getClientIdentifier,
+  hasAuthorizationHeader,
+  verifyOwnerKey,
+} from "../lib/security.js";
+import {
+  ValidationError,
+  validateBottleCreate,
+  validateBottleId,
+  validateBottleUpdate,
+} from "../lib/validation.js";
 
 const ALLOWED_METHODS = ["GET", "POST", "PATCH", "DELETE"];
 
-const PLANNED_OPERATIONS = Object.freeze({
-  GET: {
-    phase: "Phase 2",
-    message:
-      "Bottle retrieval is planned for Phase 2 and is not available in this Phase 1 scaffold.",
-  },
-  POST: {
-    phase: "Phase 2",
-    message:
-      "Bottle creation is planned for Phase 2 and is not available in this Phase 1 scaffold.",
-  },
-  PATCH: {
-    phase: "Phase 2",
-    message:
-      "Bottle updates and pausing are planned for Phase 2 and are not available in this Phase 1 scaffold.",
-  },
-  DELETE: {
-    phase: "Phase 2",
-    message:
-      "Bottle deletion is planned for Phase 2 and is not available in this Phase 1 scaffold.",
-  },
-});
+function parsePositiveInteger(value, fallback) {
+  if (typeof value === "string" && /^\d+$/.test(value.trim())) {
+    const parsed = Number.parseInt(value.trim(), 10);
+    if (Number.isSafeInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+  }
+  return fallback;
+}
 
-export default async function handler(req, res) {
+export function getBottleCreateRateLimit(env = process.env) {
+  return {
+    limit: parsePositiveInteger(env?.WAVELY_BOTTLE_CREATE_LIMIT, BOTTLE_CREATE_RATE_LIMIT.limit),
+    windowSeconds: parsePositiveInteger(
+      env?.WAVELY_BOTTLE_CREATE_WINDOW_SECONDS,
+      BOTTLE_CREATE_RATE_LIMIT.windowSeconds,
+    ),
+  };
+}
+
+function sendError(res, statusCode, error, message, extra = {}, headers = {}) {
+  sendJson(res, statusCode, { error, message, ...extra }, headers);
+}
+
+function handleError(res, error) {
+  if (error instanceof ValidationError) {
+    sendError(res, 400, "validation_error", error.message, { details: error.errors });
+    return;
+  }
+  if (error instanceof RequestError) {
+    sendError(
+      res,
+      error.statusCode,
+      error.code,
+      error.message,
+      error.details !== undefined ? { details: error.details } : {},
+    );
+    return;
+  }
+  if (error instanceof StoreConfigError || error instanceof StoreRequestError) {
+    sendError(
+      res,
+      503,
+      "storage_unavailable",
+      "Bottle storage is temporarily unavailable. Please try again shortly.",
+    );
+    return;
+  }
+  if (error instanceof BottleCollisionError) {
+    sendError(
+      res,
+      500,
+      "bottle_creation_failed",
+      "We couldn't create your bottle right now. Please try again.",
+    );
+    return;
+  }
+  console.error("WAVELY bottle API error:", error?.name ?? "Error");
+  sendError(res, 500, "server_error", "Something went wrong. Please try again.");
+}
+
+function requireOwnerToken(req) {
+  if (!hasAuthorizationHeader(req)) {
+    throw new RequestError(401, "unauthorized", "An owner key is required.");
+  }
+  const token = extractBearerToken(req);
+  if (!token) {
+    throw new RequestError(401, "unauthorized", "The owner key is invalid.");
+  }
+  return token;
+}
+
+function getBottleId(req) {
+  const id = getQueryParam(req, "id");
+  return validateBottleId(id);
+}
+
+async function handleCreate(req, res, options) {
+  const body = await readJsonBody(req);
+  const input = validateBottleCreate(body);
+  const { env, fetchImpl, now } = options;
+
+  const rateLimit = getBottleCreateRateLimit(env);
+  const clientIdentifier = getClientIdentifier(req);
+  const decision = await consumeRateLimit(`bottle-create:${clientIdentifier}`, {
+    limit: rateLimit.limit,
+    windowSeconds: rateLimit.windowSeconds,
+    env,
+    fetchImpl,
+  });
+
+  if (!decision.allowed) {
+    const retryAfter = Math.max(1, Math.ceil((decision.resetAt - Date.now()) / 1000));
+    sendError(
+      res,
+      429,
+      "rate_limited",
+      "Too many bottles created from this network. Please try again shortly.",
+      { retryAfter },
+      { "Retry-After": String(retryAfter) },
+    );
+    return;
+  }
+
+  const { record, ownerKey, shareUrl } = await createBottleRecord(input, {
+    env,
+    fetchImpl,
+    now,
+  });
+
+  sendJson(res, 201, {
+    success: true,
+    bottle: toOwnerBottle(record),
+    ownerKey,
+    shareUrl,
+  });
+}
+
+async function handleGet(req, res, options) {
+  const id = getBottleId(req);
+  const record = await getBottleRecord(id, options);
+  if (!record) {
+    sendError(res, 404, "not_found", "Bottle not found.");
+    return;
+  }
+
+  const shareUrl = `/b/${id}`;
+  if (hasAuthorizationHeader(req)) {
+    const token = extractBearerToken(req);
+    if (!token || !verifyOwnerKey(token, record.ownerKeyHash)) {
+      sendError(res, 401, "unauthorized", "The owner key is invalid.");
+      return;
+    }
+    sendJson(res, 200, {
+      success: true,
+      authorized: true,
+      bottle: toOwnerBottle(record),
+      shareUrl,
+    });
+    return;
+  }
+
+  sendJson(res, 200, {
+    success: true,
+    authorized: false,
+    bottle: toPublicBottle(record),
+    shareUrl,
+  });
+}
+
+async function handleUpdate(req, res, options) {
+  const id = getBottleId(req);
+  const token = requireOwnerToken(req);
+  const record = await getBottleRecord(id, options);
+  if (!record) {
+    sendError(res, 404, "not_found", "Bottle not found.");
+    return;
+  }
+  if (!verifyOwnerKey(token, record.ownerKeyHash)) {
+    sendError(res, 401, "unauthorized", "The owner key is invalid.");
+    return;
+  }
+
+  const body = await readJsonBody(req);
+  const updates = validateBottleUpdate(body);
+  const updated = await updateBottleRecord(id, updates, options);
+  if (!updated) {
+    sendError(res, 404, "not_found", "Bottle not found.");
+    return;
+  }
+
+  sendJson(res, 200, {
+    success: true,
+    bottle: toOwnerBottle(updated),
+    shareUrl: `/b/${id}`,
+  });
+}
+
+async function handleDelete(req, res, options) {
+  const id = getBottleId(req);
+  const token = requireOwnerToken(req);
+  const record = await getBottleRecord(id, options);
+  if (!record) {
+    sendError(res, 404, "not_found", "Bottle not found.");
+    return;
+  }
+  if (!verifyOwnerKey(token, record.ownerKeyHash)) {
+    sendError(res, 401, "unauthorized", "The owner key is invalid.");
+    return;
+  }
+
+  await deleteBottleRecord(id, options);
+  sendNoContent(res);
+}
+
+export default async function handler(req, res, options = {}) {
   const method = String(req?.method ?? "GET").toUpperCase();
 
   if (!ALLOWED_METHODS.includes(method)) {
@@ -39,11 +241,30 @@ export default async function handler(req, res) {
     return;
   }
 
-  const operation = PLANNED_OPERATIONS[method];
-  sendNotImplemented(res, {
-    method,
-    endpoint: "/api/bottles",
-    plannedPhase: operation.phase,
-    message: operation.message,
-  });
+  const resolvedOptions = {
+    env: options.env ?? process.env,
+    fetchImpl: options.fetchImpl ?? globalThis.fetch,
+    now: options.now ?? (() => new Date()),
+  };
+
+  try {
+    switch (method) {
+      case "POST":
+        await handleCreate(req, res, resolvedOptions);
+        break;
+      case "GET":
+        await handleGet(req, res, resolvedOptions);
+        break;
+      case "PATCH":
+        await handleUpdate(req, res, resolvedOptions);
+        break;
+      case "DELETE":
+        await handleDelete(req, res, resolvedOptions);
+        break;
+      default:
+        sendMethodNotAllowed(res, ALLOWED_METHODS);
+    }
+  } catch (error) {
+    handleError(res, error);
+  }
 }

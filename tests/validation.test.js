@@ -1,9 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  BOTTLE_BACKGROUNDS,
+  BOTTLE_COLORS,
+  BOTTLE_DECORATIONS,
+  BOTTLE_STOPPERS,
   DEFAULT_BOTTLE_SETTINGS,
-  DEFAULT_MESSAGE_SETTINGS,
   LIMITS,
+  MESSAGE_APPEARANCES,
+  MESSAGE_CATEGORIES,
+  MESSAGE_VISIBILITIES,
+  NOTE_APPEARANCES,
   ValidationError,
   escapeHtml,
   isValidBottleId,
@@ -14,6 +21,7 @@ import {
   validateBottleUpdate,
   validateMessageId,
   validateMessageInput,
+  validateMessageUpdate,
 } from "../lib/validation.js";
 
 const VALID_BOTTLE_ID = "AbCdEfGhIjKlMnOp";
@@ -27,6 +35,12 @@ function validBottleInput(overrides = {}) {
   };
 }
 
+function validationFields(error) {
+  assert.ok(error instanceof ValidationError);
+  assert.equal(error.statusCode, 400);
+  return error.errors.map((entry) => entry.field);
+}
+
 test("sanitizePlainText collapses single-line whitespace and strips control characters", () => {
   assert.equal(sanitizePlainText("  Hello\n\tworld\u0000  "), "Hello world");
   assert.equal(sanitizePlainText("A\u0007B\u007FC"), "A B C");
@@ -38,150 +52,389 @@ test("sanitizePlainText preserves useful line breaks in multiline text", () => {
   assert.equal(sanitizePlainText(input, { multiline: true }), "First line\n\nSecond  line\nThird line");
 });
 
+test("validation exposes the canonical Phase 3 option lists and defaults", () => {
+  assert.deepEqual(BOTTLE_COLORS, [
+    "crystal-clear",
+    "ocean-blue",
+    "midnight-blue",
+    "champagne-gold",
+    "frosted-glass",
+  ]);
+  assert.deepEqual(BOTTLE_STOPPERS, ["classic-cork", "golden-cap", "silver-cap"]);
+  assert.deepEqual(BOTTLE_DECORATIONS, [
+    "golden-stars",
+    "small-ribbons",
+    "floating-sparkles",
+    "new-year-confetti",
+    "minimalist",
+  ]);
+  assert.deepEqual(BOTTLE_BACKGROUNDS, [
+    "midnight-ocean",
+    "starlit-sky",
+    "golden-celebration",
+    "moonlit-waves",
+  ]);
+  assert.deepEqual(MESSAGE_VISIBILITIES, ["owner-only", "link-access"]);
+  assert.deepEqual(DEFAULT_BOTTLE_SETTINGS, {
+    appearance: {
+      color: "ocean-blue",
+      stopper: "golden-cap",
+      decoration: "golden-stars",
+      background: "midnight-ocean",
+    },
+    messageVisibility: "owner-only",
+  });
+  assert.equal(LIMITS.ownerName, 40);
+  assert.equal(LIMITS.title, 70);
+  assert.equal(LIMITS.note, 250);
+});
+
 test("validateBottleCreate returns trimmed values and safe defaults", () => {
   const result = validateBottleCreate(validBottleInput());
 
   assert.deepEqual(result, {
     ownerName: "Joshua",
     title: "Wishes for 2027",
-    description: "",
-    appearance: DEFAULT_BOTTLE_SETTINGS.appearance,
-    color: DEFAULT_BOTTLE_SETTINGS.color,
-    decoration: DEFAULT_BOTTLE_SETTINGS.decoration,
-    privacy: DEFAULT_BOTTLE_SETTINGS.privacy,
-    messageLimit: DEFAULT_BOTTLE_SETTINGS.messageLimit,
+    note: "",
+    appearance: { ...DEFAULT_BOTTLE_SETTINGS.appearance },
+    messageVisibility: "owner-only",
   });
+  assert.notEqual(result.appearance, DEFAULT_BOTTLE_SETTINGS.appearance);
 });
 
-test("validateBottleCreate accepts approved customization values and normalizes colors", () => {
+test("validateBottleCreate accepts canonical customization values and sanitizes the note", () => {
   const result = validateBottleCreate({
     ownerName: "Maya",
     title: "New Year, Same Us",
-    description: "  A little note for the year ahead.\n\nWith love.  ",
-    appearance: "round",
-    color: "#d9b46a",
-    decoration: "fireworks",
-    privacy: "public",
-    messageLimit: 250,
+    note: "  A little note for the year ahead.\r\n\r\nWith love.  ",
+    appearance: {
+      color: "champagne-gold",
+      stopper: "classic-cork",
+      decoration: "new-year-confetti",
+      background: "golden-celebration",
+    },
+    messageVisibility: "link-access",
   });
 
-  assert.equal(result.description, "A little note for the year ahead.\n\nWith love.");
-  assert.equal(result.appearance, "round");
-  assert.equal(result.color, "#D9B46A");
-  assert.equal(result.decoration, "fireworks");
-  assert.equal(result.privacy, "public");
-  assert.equal(result.messageLimit, 250);
+  assert.equal(result.note, "A little note for the year ahead.\n\nWith love.");
+  assert.deepEqual(result.appearance, {
+    color: "champagne-gold",
+    stopper: "classic-cork",
+    decoration: "new-year-confetti",
+    background: "golden-celebration",
+  });
+  assert.equal(result.messageVisibility, "link-access");
 });
 
-test("validateBottleCreate reports missing, oversized, and invalid fields", () => {
+test("validateBottleCreate allows a partial appearance and fills omitted fields with defaults", () => {
+  const result = validateBottleCreate(
+    validBottleInput({ appearance: { color: "frosted-glass", background: "moonlit-waves" } }),
+  );
+
+  assert.deepEqual(result.appearance, {
+    color: "frosted-glass",
+    stopper: "golden-cap",
+    decoration: "golden-stars",
+    background: "moonlit-waves",
+  });
+});
+
+test("validateBottleCreate reports missing, oversized, invalid, and unknown fields", () => {
   assert.throws(
     () =>
       validateBottleCreate({
         ownerName: "   ",
         title: "x".repeat(LIMITS.title + 1),
-        appearance: "invisible",
-        color: "#FF00FF",
-        decoration: "confetti",
-        privacy: "secret",
-        messageLimit: 5,
+        note: "x".repeat(LIMITS.note + 1),
+        appearance: {
+          color: "neon-pink",
+          stopper: "crown",
+          decoration: "fireworks",
+          background: "sunset",
+          extra: "nope",
+        },
+        messageVisibility: "public",
         ownerKeyHash: "not-allowed",
       }),
     (error) => {
-      assert.ok(error instanceof ValidationError);
-      assert.equal(error.statusCode, 400);
-      const fields = error.errors.map((entry) => entry.field);
+      const fields = validationFields(error);
       assert.ok(fields.includes("ownerName"));
       assert.ok(fields.includes("title"));
-      assert.ok(fields.includes("appearance"));
-      assert.ok(fields.includes("color"));
-      assert.ok(fields.includes("decoration"));
-      assert.ok(fields.includes("privacy"));
-      assert.ok(fields.includes("messageLimit"));
+      assert.ok(fields.includes("note"));
+      assert.ok(fields.includes("appearance.color"));
+      assert.ok(fields.includes("appearance.stopper"));
+      assert.ok(fields.includes("appearance.decoration"));
+      assert.ok(fields.includes("appearance.background"));
+      assert.ok(fields.includes("appearance.extra"));
+      assert.ok(fields.includes("messageVisibility"));
       assert.ok(fields.includes("ownerKeyHash"));
       return true;
     },
   );
 });
 
-test("validateBottleCreate rejects non-object bodies", () => {
+test("validateBottleCreate rejects non-object bodies and null or malformed fields", () => {
   assert.throws(() => validateBottleCreate(null), ValidationError);
   assert.throws(() => validateBottleCreate([]), ValidationError);
   assert.throws(() => validateBottleCreate("hello"), ValidationError);
+  assert.throws(() => validateBottleCreate(validBottleInput({ title: null })), ValidationError);
+  assert.throws(() => validateBottleCreate(validBottleInput({ ownerName: 123 })), ValidationError);
+  assert.throws(() => validateBottleCreate(validBottleInput({ note: null })), ValidationError);
+  assert.throws(() => validateBottleCreate(validBottleInput({ appearance: null })), ValidationError);
+  assert.throws(() => validateBottleCreate(validBottleInput({ appearance: "round" })), ValidationError);
+  assert.throws(() => validateBottleCreate(validBottleInput({ messageVisibility: null })), ValidationError);
 });
 
-test("validateBottleUpdate accepts partial updates, including pause and resume", () => {
-  assert.deepEqual(validateBottleUpdate({ paused: true }), { paused: true });
-  assert.deepEqual(validateBottleUpdate({ title: "  A New Title  ", color: "#eaf2f8" }), {
-    title: "A New Title",
-    color: "#EAF2F8",
+test("bottle text limits are counted in Unicode code points", () => {
+  const emoji = "🌊";
+  const accepted = validateBottleCreate({
+    ownerName: emoji.repeat(LIMITS.ownerName),
+    title: emoji.repeat(LIMITS.title),
+    note: emoji.repeat(LIMITS.note),
   });
-  assert.deepEqual(validateBottleUpdate({ description: null }), { description: "" });
+  assert.equal([...accepted.ownerName].length, LIMITS.ownerName);
+  assert.equal([...accepted.title].length, LIMITS.title);
+  assert.equal([...accepted.note].length, LIMITS.note);
+
+  assert.throws(
+    () => validateBottleCreate(validBottleInput({ title: emoji.repeat(LIMITS.title + 1) })),
+    ValidationError,
+  );
 });
 
-test("validateBottleUpdate rejects empty, unknown, and invalid updates", () => {
+test("validateBottleUpdate accepts partial metadata, appearance, visibility, and pause/resume updates", () => {
+  assert.deepEqual(validateBottleUpdate({ acceptingMessages: false }), { acceptingMessages: false });
+  assert.deepEqual(
+    validateBottleUpdate({
+      ownerName: "  Maya  ",
+      title: "  A New Title  ",
+      note: "  Fresh note  ",
+      messageVisibility: "link-access",
+      appearance: { color: "crystal-clear", stopper: "silver-cap" },
+    }),
+    {
+      ownerName: "Maya",
+      title: "A New Title",
+      note: "Fresh note",
+      messageVisibility: "link-access",
+      appearance: { color: "crystal-clear", stopper: "silver-cap" },
+    },
+  );
+  assert.deepEqual(validateBottleUpdate({ note: "" }), { note: "" });
+  assert.deepEqual(validateBottleUpdate({ note: "   " }), { note: "" });
+});
+
+test("validateBottleUpdate rejects empty, unknown, null, and invalid updates", () => {
   assert.throws(() => validateBottleUpdate({}), ValidationError);
+  assert.throws(() => validateBottleUpdate(null), ValidationError);
+  assert.throws(() => validateBottleUpdate([]), ValidationError);
   assert.throws(() => validateBottleUpdate({ ownerKeyHash: "abc" }), ValidationError);
-  assert.throws(() => validateBottleUpdate({ paused: "yes" }), ValidationError);
-  assert.throws(() => validateBottleUpdate({ messageLimit: 501 }), ValidationError);
+  assert.throws(() => validateBottleUpdate({ acceptingMessages: "yes" }), ValidationError);
+  assert.throws(() => validateBottleUpdate({ acceptingMessages: null }), ValidationError);
   assert.throws(() => validateBottleUpdate({ appearance: null }), ValidationError);
+  assert.throws(() => validateBottleUpdate({ appearance: {} }), ValidationError);
+  assert.throws(() => validateBottleUpdate({ appearance: { color: "neon" } }), ValidationError);
+  assert.throws(() => validateBottleUpdate({ appearance: { size: "large" } }), ValidationError);
   assert.throws(() => validateBottleUpdate({ title: null }), ValidationError);
+  assert.throws(() => validateBottleUpdate({ note: null }), ValidationError);
+  assert.throws(() => validateBottleUpdate({ messageVisibility: "public" }), ValidationError);
 });
 
-test("validateMessageInput returns sanitized plain text and defaults", () => {
-  const result = validateMessageInput({
-    content: "  May the new year bring you quiet joy.\n\nAnd good coffee.  ",
-    senderName: "  Sam  ",
-  });
-
-  assert.deepEqual(result, {
-    content: "May the new year bring you quiet joy.\n\nAnd good coffee.",
-    senderName: "Sam",
-    noteAppearance: DEFAULT_MESSAGE_SETTINGS.noteAppearance,
-    noteColor: DEFAULT_MESSAGE_SETTINGS.noteColor,
-  });
-});
-
-test("validateMessageInput accepts approved note appearance and color", () => {
-  const result = validateMessageInput({
-    content: "Happy 2027!",
-    senderName: "Alex",
-    noteAppearance: "starlight",
-    noteColor: "#f4d8a8",
-  });
-
-  assert.equal(result.noteAppearance, "starlight");
-  assert.equal(result.noteColor, "#F4D8A8");
-});
-
-test("validateMessageInput rejects missing, oversized, and unknown fields", () => {
+test("validateBottleUpdate reports multiple invalid fields together", () => {
   assert.throws(
     () =>
-      validateMessageInput({
-        content: "   ",
-        senderName: "x".repeat(LIMITS.senderName + 1),
-        noteAppearance: "neon",
-        noteColor: "#000000",
-        html: "<script>alert(1)</script>",
+      validateBottleUpdate({
+        title: "x".repeat(LIMITS.title + 1),
+        messageVisibility: "everyone",
+        appearance: { decoration: "fireworks" },
       }),
     (error) => {
-      assert.ok(error instanceof ValidationError);
-      const fields = error.errors.map((entry) => entry.field);
-      assert.ok(fields.includes("content"));
-      assert.ok(fields.includes("senderName"));
-      assert.ok(fields.includes("noteAppearance"));
-      assert.ok(fields.includes("noteColor"));
-      assert.ok(fields.includes("html"));
+      const fields = validationFields(error);
+      assert.ok(fields.includes("title"));
+      assert.ok(fields.includes("messageVisibility"));
+      assert.ok(fields.includes("appearance.decoration"));
       return true;
     },
   );
 });
 
+test("message schema exposes the exact Phase 2 categories and note appearances", () => {
+  assert.deepEqual(MESSAGE_CATEGORIES, [
+    "new-beginnings",
+    "thank-you-2026",
+    "dreams-wishes",
+    "love-friendship",
+    "encouragement",
+    "dear-stranger",
+    "random-thoughts",
+  ]);
+  assert.deepEqual(NOTE_APPEARANCES, ["classic", "midnight", "champagne", "starlight", "ocean"]);
+  assert.equal(MESSAGE_APPEARANCES, NOTE_APPEARANCES);
+  assert.equal(LIMITS.messageContent, 600);
+  assert.equal(LIMITS.senderName, 40);
+});
+
+function validMessageInput(overrides = {}) {
+  return {
+    senderName: "  Joshua  ",
+    content: "  Wishing you happiness and success in 2027!  ",
+    category: "new-beginnings",
+    appearance: "classic",
+    ...overrides,
+  };
+}
+
+test("validateMessageInput returns sanitized plain text with category and appearance", () => {
+  const result = validateMessageInput(
+    validMessageInput({
+      content: "  May the new year bring you quiet joy.\n\nAnd good coffee.  ",
+      senderName: "  Sam  ",
+      category: "dreams-wishes",
+      appearance: "starlight",
+    }),
+  );
+
+  assert.deepEqual(result, {
+    senderName: "Sam",
+    content: "May the new year bring you quiet joy.\n\nAnd good coffee.",
+    category: "dreams-wishes",
+    appearance: "starlight",
+  });
+});
+
+test("validateMessageInput accepts every canonical category and note appearance", () => {
+  for (const category of MESSAGE_CATEGORIES) {
+    assert.equal(validateMessageInput(validMessageInput({ category })).category, category);
+  }
+  for (const appearance of NOTE_APPEARANCES) {
+    assert.equal(validateMessageInput(validMessageInput({ appearance })).appearance, appearance);
+  }
+  assert.equal(
+    validateMessageInput(validMessageInput({ appearance: "champagne-gold" })).appearance,
+    "champagne",
+  );
+  assert.equal(
+    validateMessageInput(validMessageInput({ appearance: "midnight-blue" })).appearance,
+    "midnight",
+  );
+});
+
+test("validateMessageInput rejects missing, blank, anonymous, and invisible-only sender names", () => {
+  const invalidNames = [
+    undefined,
+    null,
+    "",
+    "   ",
+    "Anonymous",
+    "anonymous",
+    "  AnOnYmOuS  ",
+    "Anonymous User",
+    "Anon",
+    "Guest",
+    "!!!",
+    "🌊",
+    "\u200B\u200C\u2060\uFEFF",
+    "x".repeat(LIMITS.senderName + 1),
+  ];
+
+  for (const senderName of invalidNames) {
+    const input = validMessageInput();
+    if (senderName === undefined) {
+      delete input.senderName;
+    } else {
+      input.senderName = senderName;
+    }
+    assert.throws(
+      () => validateMessageInput(input),
+      (error) => {
+        const fields = validationFields(error);
+        assert.ok(fields.includes("senderName"), JSON.stringify(senderName));
+        return true;
+      },
+      JSON.stringify(senderName),
+    );
+  }
+});
+
+test("validateMessageInput rejects empty, invisible-only, and oversized content", () => {
+  const invalidContents = [
+    undefined,
+    null,
+    "",
+    "   \n\n  ",
+    "\u200B\u200C\u200D\u2060\uFEFF",
+    "\u034F\uFE00",
+    "x".repeat(LIMITS.messageContent + 1),
+  ];
+
+  for (const content of invalidContents) {
+    const input = validMessageInput();
+    if (content === undefined) {
+      delete input.content;
+    } else {
+      input.content = content;
+    }
+    assert.throws(
+      () => validateMessageInput(input),
+      (error) => {
+        const fields = validationFields(error);
+        assert.ok(fields.includes("content"), JSON.stringify(content));
+        return true;
+      },
+    );
+  }
+});
+
+test("validateMessageInput rejects missing and invalid category or appearance and unknown fields", () => {
+  assert.throws(
+    () =>
+      validateMessageInput({
+        senderName: "Joshua",
+        content: "Happy 2027!",
+        category: "not-a-category",
+        appearance: "neon",
+        html: "<script>alert(1)</script>",
+      }),
+    (error) => {
+      const fields = validationFields(error);
+      assert.ok(fields.includes("category"));
+      assert.ok(fields.includes("appearance"));
+      assert.ok(fields.includes("html"));
+      return true;
+    },
+  );
+
+  assert.throws(
+    () => validateMessageInput({ senderName: "Joshua", content: "Happy 2027!" }),
+    (error) => {
+      const fields = validationFields(error);
+      assert.ok(fields.includes("category"));
+      assert.ok(fields.includes("appearance"));
+      return true;
+    },
+  );
+
+  assert.throws(() => validateMessageInput(null), ValidationError);
+  assert.throws(() => validateMessageInput([]), ValidationError);
+  assert.throws(() => validateMessageInput("hello"), ValidationError);
+  assert.throws(
+    () => validateMessageInput(validMessageInput({ category: null })),
+    ValidationError,
+  );
+  assert.throws(
+    () => validateMessageInput(validMessageInput({ appearance: null })),
+    ValidationError,
+  );
+});
+
 test("visitor content is preserved as plain text and escaped only for HTML output", () => {
   const payload = '<img src=x onerror="alert(1)"> & <script>alert(2)</script>';
-  const result = validateMessageInput({
-    content: payload,
-    senderName: "<b>Sam</b>",
-  });
+  const result = validateMessageInput(
+    validMessageInput({
+      content: payload,
+      senderName: "<b>Sam</b>",
+    }),
+  );
 
   assert.equal(result.content, payload);
   assert.equal(result.senderName, "<b>Sam</b>");
@@ -195,20 +448,41 @@ test("visitor content is preserved as plain text and escaped only for HTML outpu
 
 test("message length is counted in Unicode code points", () => {
   const emoji = "🌊";
-  const accepted = validateMessageInput({
-    content: emoji.repeat(LIMITS.messageContent),
-    senderName: "Sam",
-  });
+  const accepted = validateMessageInput(
+    validMessageInput({
+      content: emoji.repeat(LIMITS.messageContent),
+      senderName: "Sam",
+    }),
+  );
   assert.equal([...accepted.content].length, LIMITS.messageContent);
 
   assert.throws(
     () =>
-      validateMessageInput({
-        content: emoji.repeat(LIMITS.messageContent + 1),
-        senderName: "Sam",
-      }),
+      validateMessageInput(
+        validMessageInput({
+          content: emoji.repeat(LIMITS.messageContent + 1),
+          senderName: "Sam",
+        }),
+      ),
     ValidationError,
   );
+});
+
+test("validateMessageUpdate accepts partial status updates and rejects invalid updates", () => {
+  assert.deepEqual(validateMessageUpdate({ isRead: true }), { isRead: true });
+  assert.deepEqual(validateMessageUpdate({ isSaved: false }), { isSaved: false });
+  assert.deepEqual(validateMessageUpdate({ isRead: false, isSaved: true }), {
+    isRead: false,
+    isSaved: true,
+  });
+
+  assert.throws(() => validateMessageUpdate({}), ValidationError);
+  assert.throws(() => validateMessageUpdate(null), ValidationError);
+  assert.throws(() => validateMessageUpdate([]), ValidationError);
+  assert.throws(() => validateMessageUpdate({ content: "nope" }), ValidationError);
+  assert.throws(() => validateMessageUpdate({ isRead: "yes" }), ValidationError);
+  assert.throws(() => validateMessageUpdate({ isSaved: 1 }), ValidationError);
+  assert.throws(() => validateMessageUpdate({ isRead: null }), ValidationError);
 });
 
 test("ID validators accept 16-character URL-safe IDs and reject unsafe values", () => {

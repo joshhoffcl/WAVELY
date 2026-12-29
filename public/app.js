@@ -6,6 +6,9 @@ import {
   renderStepArt,
 } from "./art.js";
 import { hideWishFlightOverlay, renderBottleView } from "./bottle.js";
+import { initCountdown } from "./countdown.js";
+import { LEGAL_CONTENT } from "./legal-content.js";
+import { initRealBottlePage } from "./real-bottle.js";
 import { initShare } from "./share.js";
 import { openDialog, prefersReducedMotion, showToast, wireDialog } from "./ui.js";
 
@@ -19,22 +22,8 @@ const VIEW_TITLES = Object.freeze({
 
 const VALID_VIEWS = new Set(["home", "create", "owner", "visitor", "wish"]);
 
-const LEGAL_CONTENT = Object.freeze({
-  privacy: {
-    title: "Privacy",
-    body: `<p>WAVELY is built around personal bottles, not public profiles. A bottle is meant to be opened only by the people its owner invites, and wishes are meant to be read only by that bottle’s owner.</p>
-      <p>This page is a frontend preview. Anything you type into the Bottle Studio or the Leave a Wish form stays in this browser tab and is cleared when you refresh or close it. Nothing is sent to a server, and no analytics or tracking scripts are loaded.</p>
-      <p>When the backend arrives, wish counts will be optional per bottle, and visitor names and messages will be shared only with the bottle owner according to that bottle’s privacy settings.</p>`,
-  },
-  terms: {
-    title: "Terms",
-    body: `<p>WAVELY is a New Year 2027 keepsake for collecting kind, signed wishes from people you choose. It is not a social network, a public feed, or a discovery service.</p>
-      <p>Please write wishes with care. Do not use WAVELY to harass, impersonate, or share someone else’s private information. You are responsible for the words you leave in a bottle.</p>
-      <p>This preview is provided as-is for demonstration. Bottles, messages, links, and privacy controls are frontend-only and are not persisted yet.</p>`,
-  },
-});
-
 let homeRevealInitialized = false;
+let syncCountdown = null;
 
 function parseRoute() {
   const raw = window.location.hash || "#/";
@@ -241,8 +230,59 @@ function initHomeArtwork() {
   }
 }
 
+function initMetadata() {
+  if (document.body.dataset.view !== "home") {
+    return;
+  }
+  try {
+    const homepageUrl = new URL("/", window.location.origin).href;
+    const imageUrl = new URL("/assets/images/og-wavely.png", window.location.origin).href;
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      canonical.setAttribute("href", homepageUrl);
+    }
+    const setMeta = (selector, value) => {
+      const meta = document.querySelector(selector);
+      if (meta) {
+        meta.setAttribute("content", value);
+      }
+    };
+    setMeta('meta[property="og:url"]', homepageUrl);
+    setMeta('meta[property="og:image"]', imageUrl);
+    setMeta('meta[name="twitter:image"]', imageUrl);
+  } catch {
+    // Keep the relative metadata fallbacks when an absolute origin is unavailable.
+  }
+}
+
+function initCountdownSection() {
+  const root = document.getElementById("new-year-countdown");
+  if (!root) {
+    return;
+  }
+  const controller = initCountdown({ root });
+  syncCountdown = () => {
+    const homeActive = document.body.dataset.view === "home" && !document.hidden;
+    if (homeActive) {
+      controller.start();
+    } else {
+      controller.stop();
+    }
+  };
+  document.addEventListener("visibilitychange", syncCountdown);
+  syncCountdown();
+}
+
 function initGlobalDialogs() {
-  ["share-dialog", "message-dialog", "privacy-dialog", "preview-dialog", "confirm-dialog", "legal-dialog"].forEach(
+  [
+    "share-dialog",
+    "message-dialog",
+    "privacy-dialog",
+    "preview-dialog",
+    "confirm-dialog",
+    "legal-dialog",
+    "owner-key-dialog",
+  ].forEach(
     (id) => {
       const dialog = document.getElementById(id);
       if (dialog) {
@@ -303,6 +343,9 @@ function renderRoute({ initial = false } = {}) {
   document.title = VIEW_TITLES[route.view] ?? VIEW_TITLES.home;
   closeMobileNav();
   hideWishFlightOverlay();
+  if (typeof syncCountdown === "function") {
+    syncCountdown();
+  }
 
   const main = document.getElementById("main");
 
@@ -325,18 +368,25 @@ function renderRoute({ initial = false } = {}) {
 
 function init() {
   document.documentElement.classList.add("js");
+  initMetadata();
   initNavigation();
   initHeaderState();
   initSkipLink();
   initHomeReveal();
   initHomeArtwork();
+  initCountdownSection();
   initGlobalDialogs();
   initLegalLinks();
   initShare({ onNotify: showToast });
 
+  if (document.body.dataset.view === "bottle") {
+    initRealBottlePage({ onNotify: showToast });
+    return;
+  }
+
   window.addEventListener("hashchange", () => renderRoute());
   window.addEventListener("scroll", updateScrollSpy, { passive: true });
-  window.addEventListener("resize", updateScrollSpy);
+  window.addEventListener("resize", updateScrollSpy, { passive: true });
 
   renderRoute({ initial: true });
 }

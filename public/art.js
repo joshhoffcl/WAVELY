@@ -629,6 +629,7 @@ export function createBottleArtwork(options = {}) {
 
         <path d="M -22 -132 L -22 -78 C -22 -58 -78 -52 -78 8 L -78 112 C -78 142 -52 158 0 158 C 52 158 78 142 78 112 L 78 8 C 78 -52 22 -58 22 -78 L 22 -132 Z" fill="url(#${uid}-glass)" stroke="${palette.stroke}" stroke-opacity=".62" stroke-width="2.4"/>
         ${color === "frosted" ? `<path d="M -22 -132 L -22 -78 C -22 -58 -78 -52 -78 8 L -78 112 C -78 142 -52 158 0 158 C 52 158 78 142 78 112 L 78 8 C 78 -52 22 -58 22 -78 L 22 -132 Z" fill="#FFFFFF" opacity=".12"/>` : ""}
+        <path d="M 22 -120 C 44 -104 58 -82 61 -54" fill="none" stroke="#FFFFFF" stroke-opacity=".26" stroke-width="3.2" stroke-linecap="round"/>
 
         <g clip-path="url(#${uid}-bottle-clip)">
           <ellipse cx="0" cy="52" rx="92" ry="112" fill="url(#${uid}-note-glow)" opacity="${(0.35 + glowLevel * 0.55).toFixed(2)}"/>
@@ -661,6 +662,11 @@ export function createBottleArtwork(options = {}) {
       <path class="wave-layer wave-layer--mid" d="${midWave}" fill="#102B46" opacity=".72"/>
       <g class="moon-reflection" opacity="${reflectionOpacity}">
         ${reflectionEllipses}
+      </g>
+      <g class="wave-glints" aria-hidden="true">
+        ${sparkle(width * 0.18, waveY + 52, 5, "#EAF2F8", 0.55)}
+        ${sparkle(width * 0.72, waveY + 44, 4, "#D9B46A", 0.55)}
+        ${sparkle(width * 0.84, waveY + 86, 4.5, "#EAF2F8", 0.4)}
       </g>
       <path class="wave-layer wave-layer--front" d="${frontWave}" fill="url(#${uid}-water-front)"/>
       <g fill="none" stroke="#EAF2F8" stroke-linecap="round" opacity=".22">

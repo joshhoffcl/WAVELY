@@ -74,9 +74,36 @@ function syncModalState() {
   document.documentElement.classList.toggle("modal-open", hasOpenDialog);
 }
 
+function restoreDialogFocus(dialog) {
+  if (!dialog || dialog._wavelyFocusRestored) {
+    return;
+  }
+  dialog._wavelyFocusRestored = true;
+  const target = dialog._wavelyReturnFocus;
+  dialog._wavelyReturnFocus = null;
+  if (target && target.isConnected && typeof target.focus === "function") {
+    target.focus({ preventScroll: true });
+    return;
+  }
+  const main = typeof document !== "undefined" ? document.getElementById("main") : null;
+  if (main && typeof main.focus === "function") {
+    main.focus({ preventScroll: true });
+  }
+}
+
 export function openDialog(dialog) {
   if (!dialog || dialog.open) {
     return;
+  }
+  dialog._wavelyFocusRestored = false;
+  const active = typeof document !== "undefined" ? document.activeElement : null;
+  if (
+    active &&
+    active !== document.body &&
+    typeof active.focus === "function" &&
+    (typeof dialog.contains !== "function" || !dialog.contains(active))
+  ) {
+    dialog._wavelyReturnFocus = active;
   }
   if (typeof dialog.showModal === "function") {
     dialog.showModal();
@@ -90,12 +117,24 @@ export function closeDialog(dialog) {
   if (!dialog) {
     return;
   }
+  const wasOpen = Boolean(dialog.open || dialog.hasAttribute?.("open"));
   if (typeof dialog.close === "function" && dialog.open) {
     dialog.close();
   } else {
     dialog.removeAttribute("open");
   }
   syncModalState();
+  if (wasOpen) {
+    if (typeof queueMicrotask === "function") {
+      queueMicrotask(() => {
+        if (!dialog.open) {
+          restoreDialogFocus(dialog);
+        }
+      });
+    } else if (!dialog.open) {
+      restoreDialogFocus(dialog);
+    }
+  }
 }
 
 export function wireDialog(dialog, { onClose } = {}) {
@@ -123,6 +162,7 @@ export function wireDialog(dialog, { onClose } = {}) {
 
   dialog.addEventListener("close", () => {
     syncModalState();
+    restoreDialogFocus(dialog);
     if (typeof dialog._wavelyOnClose === "function") {
       dialog._wavelyOnClose();
     }
@@ -140,6 +180,7 @@ export function confirmAction({
   if (!dialog) {
     return Promise.resolve(window.confirm(message));
   }
+  wireDialog(dialog);
 
   const titleElement = document.getElementById("confirm-title");
   const copyElement = document.getElementById("confirm-copy");

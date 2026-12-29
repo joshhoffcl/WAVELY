@@ -68,8 +68,8 @@ function renderVisitorPaused(container, bottle) {
     <div class="state-view paused-state">
       <div class="state-view__art state-view__art--small" aria-hidden="true">${createBottleArtwork({ color: bottle.color, stopper: bottle.stopper, decoration: bottle.decoration, atmosphere: bottle.atmosphere, notes: [], glow: 0.18, decorative: true, idPrefix: "wavely-visitor-paused" })}</div>
       <p class="eyebrow">Wishes paused</p>
-      <h1 class="app-title">This bottle is resting for a moment.</h1>
-      <p class="app-subtitle"><strong>${escapeHtml(bottle.ownerName)}</strong> has paused new wishes for now. You can still return to the bottle and look around.</p>
+      <h1 class="app-title">This bottle is taking a little rest.</h1>
+      <p class="app-subtitle">New wishes are temporarily paused. Please come back later.</p>
       <div class="state-view__actions">
         <a class="button button--primary" href="#/visitor">Back to the bottle</a>
         <a class="button button--secondary" href="#/">Return home</a>
@@ -105,10 +105,10 @@ function renderVisitorView(container, { stateOverride } = {}) {
       ? "A quiet bottle, waiting for its first wish."
       : "A bottle with a few quiet wishes inside.";
   const visitorHeading = paused
-    ? "A little bottle of wishes, resting for now."
+    ? "This bottle is taking a little rest."
     : "A little bottle of wishes for you to fill.";
   const visitorDescription = paused
-    ? "The owner has paused new wishes for now. You can still look around and come back later."
+    ? "New wishes are temporarily paused. Please come back later."
     : "Leave a message, share a little kindness, or send your New Year wishes.";
 
   container.innerHTML = `<div class="container app-container">
@@ -125,8 +125,8 @@ function renderVisitorView(container, { stateOverride } = {}) {
         <p class="visitor-description">${visitorDescription}</p>
 
         <div class="visitor-actions">
-          <button class="button button--primary" type="button" id="visitor-leave-wish"${paused ? " disabled" : ""}>Leave a Wish ${arrowIcon()}</button>
-          <span class="visitor-actions__note">${paused ? "Wishes are paused for now." : "No account needed. Just your name and a wish."}</span>
+          <button class="button button--primary" type="button" id="visitor-leave-wish"${paused ? ' disabled aria-disabled="true"' : ""}>${paused ? "Wishes Paused" : `Leave a Wish ${arrowIcon()}`}</button>
+          <span class="visitor-actions__note">${paused ? "New wishes are temporarily paused. Please come back later." : "No account needed. Just your name and a wish."}</span>
         </div>
 
         <div class="visitor-count" id="visitor-count">
@@ -290,9 +290,9 @@ function renderWishView(container, { stateOverride } = {}) {
         <div class="field">
           <div class="field__label-row">
             <label class="field__label" for="wish-message">Your message</label>
-            <span class="field__count" id="wish-message-count">0 / 500</span>
+            <span class="field__count" id="wish-message-count">0 / 600</span>
           </div>
-          <textarea class="wish-textarea" id="wish-message" name="content" rows="7" maxlength="500" placeholder="Write your New Year wish..." aria-describedby="wish-message-error wish-message-hint"></textarea>
+          <textarea class="wish-textarea" id="wish-message" name="content" rows="7" maxlength="600" placeholder="Write your New Year wish..." aria-describedby="wish-message-error wish-message-hint"></textarea>
           <p class="field__hint" id="wish-message-hint">A few lines are plenty. Your message appears as plain text on a paper note.</p>
           <p class="field__error" id="wish-message-error" role="alert" hidden></p>
         </div>
@@ -400,8 +400,8 @@ function renderWishView(container, { stateOverride } = {}) {
   const updateCount = () => {
     if (messageCount) {
       const length = [...draft.content].length;
-      messageCount.textContent = `${length} / 500`;
-      messageCount.classList.toggle("is-near-limit", length > 450);
+      messageCount.textContent = `${length} / 600`;
+      messageCount.classList.toggle("is-near-limit", length > 540);
     }
   };
 
@@ -431,8 +431,8 @@ function renderWishView(container, { stateOverride } = {}) {
     }
     if (!content) {
       errors.content = "Please write a wish before sending it.";
-    } else if ([...content].length > 500) {
-      errors.content = "Keep your wish to 500 characters or fewer.";
+    } else if ([...content].length > 600) {
+      errors.content = "Keep your wish to 600 characters or fewer.";
     }
     return errors;
   };

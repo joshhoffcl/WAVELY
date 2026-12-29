@@ -31,6 +31,7 @@ function runPreflight(args = [], extraEnv = {}) {
 test("vercel.json targets the static public output, /b/:id rewrite, and Singapore region", async () => {
   const config = JSON.parse(await readFile(path.join(ROOT, "vercel.json"), "utf8"));
   assert.equal(config.outputDirectory, "public");
+  assert.equal(config.regions?.[0], "sin1");
   assert.equal(config.cleanUrls, true);
   assert.deepEqual(config.regions, ["sin1"]);
   assert.equal(config.buildCommand, undefined);
@@ -58,6 +59,13 @@ test(".env.example contains placeholders only and documents every supported vari
   assert.match(content, /server-side only/i);
   assert.match(content, /separate[\s\S]{0,30}staging database/i);
   assert.match(content, /sin1/);
+});
+
+test("package.json pins a Node major compatible with the Vercel project and keeps zero dependencies", async () => {
+  const pkg = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
+  assert.equal(pkg.engines.node, "24.x");
+  assert.equal(pkg.dependencies, undefined);
+  assert.equal(pkg.devDependencies, undefined);
 });
 
 test("preflight --repo-only validates deployment configuration without credentials", () => {

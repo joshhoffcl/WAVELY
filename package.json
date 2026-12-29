@@ -5,7 +5,7 @@
   "description": "WAVELY \u2014 a New Year 2027 personal message bottle experience.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
   },
   "scripts": {
     "test": "node --test",

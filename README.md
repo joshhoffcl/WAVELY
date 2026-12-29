@@ -2,24 +2,26 @@
 
 WAVELY is a New Year 2027 personal bottle keepsake. Create a bottle, share one link, and let the people you love leave signed wishes for the year ahead. It is intentionally not a social network: there are no public profiles, discovery feeds, or follower counts.
 
-## Phase 7 status — Production deployment preparation
+## Phase 7 status — Production deployment and launch
 
-Phase 7 prepares the completed Phase 1–6 application for a GitHub + Vercel + Upstash Redis production launch without changing the lightweight architecture.
+Phase 7 prepared the completed Phase 1–6 application for a GitHub + Vercel + Upstash Redis production launch without changing the lightweight architecture, then deployed and verified production.
 
-Prepared in the repository:
+Shipped in the repository:
 
 - **Production Vercel configuration** (`vercel.json`): static `public/` output, `cleanUrls`, `/b/:id` → `/api/page?id=:id` rewrite, no invented build or install command, security headers/CSP/HSTS/COOP, asset caching, and **Singapore `sin1`** as the single Hobby-compatible Function region to co-locate with the recommended Upstash primary region.
 - **Deployment preflight** (`scripts/preflight.mjs`, `npm run preflight`): validates `vercel.json`, required project files, placeholder-only `.env.example`, and required/optional server-side environment variables without ever printing secret values. Use `npm run preflight -- --repo-only` for CI/config checks without credentials.
 - **Production deployment documentation**: GitHub workflow, Vercel project settings, Upstash production database setup and region comparison, environment-variable matrix, preview/production separation, custom-domain preparation, monitoring/troubleshooting, maintenance, and a launch checklist with verified vs. owner-action items.
 - **Deployment tests** (`tests/deployment.test.js`): validates Vercel config, `.env.example` placeholders, and preflight success/failure/secret-redaction behavior.
-- **Vercel project prepared**: created `wavely` in team `projects-offcl` and configured Framework **Other**, Output Directory **public**, Node.js **24.x**, and production branch intent `main`; `vercel.json` pins functions to `sin1` and `vercel deploy --dry --json` detects the static + serverless layout correctly.
-- **Clean release commit**: repository changes committed as `Release: WAVELY 2027 production-ready` on `main` and pushed fast-forward to `origin/main`; no force push, no rewritten history, no production Redis data changes.
+- **Vercel project prepared and deployed**: created `wavely` in team `projects-offcl` with Framework **Other**, Output Directory **public**, Node.js **24.x**, and `vercel.json` function region **`sin1`**. Production is live at **https://wavely-neon.vercel.app** (also `https://wavely-projects-offcl.vercel.app`).
+- **Upstash production database connected**: provisioned `wavely-production` (Upstash for Redis, **free plan**, primary region **`sin1`**) through the Vercel Marketplace and connected it to the project's **Production** environment. Marketplace-provided `KV_REST_API_URL` / `KV_REST_API_TOKEN` values were mapped to sensitive Vercel env vars `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (values never printed or committed).
+- **Live verification**: **43/43 live API smoke checks** and **25/25 live headless-Chrome UI checks** passed against `https://wavely-neon.vercel.app`, including disposable bottle creation, owner key generation, Upstash persistence, wish submission, owner-only privacy (403/no leak), link-access privacy, owner recovery, customize/save, pause/resume, share dialog/story-card download, and permanent deletion; all disposable test bottles were deleted. Zero CSP/console/page/log errors on the live site.
+- **Clean release commit**: repository changes committed as `Release: WAVELY 2027 production-ready` (`d4ed421`) on `main`, plus a follow-up documentation/engines commit, both pushed fast-forward to `origin/main`; no force push, no rewritten history, no production Redis data changes.
 
-Still requiring owner action / live verification (see [Production launch checklist](#production-launch-checklist-phase-7)):
+Still requiring owner action / follow-up (see [Production launch checklist](#production-launch-checklist-phase-7)):
 
-- Connect the Vercel project to GitHub and configure `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` in Vercel Production (and a separate staging database for Preview).
-- Provision the production Upstash Redis database (`sin1` recommended) and run the live preview/production smoke tests against it.
-- Authorize production promotion, optional custom domain/DNS changes, and real social-card preview checks.
+- Connect the Vercel project to GitHub in Vercel (CLI deployment is live; Git-triggered preview/production deployments are not yet connected).
+- Configure a separate staging database and `UPSTASH_*` env vars for **Preview** deployments (a second free Upstash database was not available through the Marketplace; only paid plans were offered, so Preview was not pointed at production data).
+- Optional custom domain/DNS configuration and real social-platform preview checks; real-device Safari/Chrome and screen-reader spot-check.
 
 ## Phase 6 status — Full audit, final polish & production readiness
 
@@ -139,7 +141,7 @@ Intentionally **not** implemented in Phase 5:
 
 ## Technology stack
 
-- **Runtime:** Node.js `>=20`, native ESM.
+- **Runtime:** Node.js `24.x` (pinned in `package.json` and Vercel project; supports `>=20` features), native ESM.
 - **Frontend:** Static HTML, CSS, and vanilla ES modules in `public/` (no framework, bundler, or build step).
 - **Backend:** Vercel serverless functions in `api/` with shared modules in `lib/`.
 - **Storage:** Upstash Redis via its HTTPS REST API (no `@upstash/redis` dependency).
@@ -510,7 +512,7 @@ WAVELY is a static frontend in `public/` plus Node.js serverless functions in `a
 | Build Command | *(none / empty)* | Do not add a build command; static files are already in `public/`. |
 | Output Directory | `public` | Also set in `vercel.json` (`outputDirectory`). |
 | Install Command | default (`npm install`) | No dependencies; install is a no-op. No `package-lock.json` is required. |
-| Node.js Version | `20.x` or newer (project setting) | `package.json` declares `>=20`; current Vercel default Node 24.x is compatible. |
+| Node.js Version | `24.x` | Set in Vercel project settings and pinned in `package.json` `engines.node`. |
 | Function Region | `sin1` (Singapore) | Set in `vercel.json` `"regions": ["sin1"]`; Hobby supports one region. Co-locate with Upstash `sin1`. |
 | Production Branch | `main` | Preview deployments come from other branches. |
 | Git Repository | `joshhoffcl/WAVELY` | Connect in Vercel dashboard or `vercel git connect`. |
@@ -519,7 +521,7 @@ WAVELY is a static frontend in `public/` plus Node.js serverless functions in `a
 
 ### Deploying with Vercel CLI
 
-The Vercel CLI is authenticated in this workspace as `joshhoffcl-8299` on team `projects-offcl`. Phase 7 created and linked the project **`projects-offcl/wavely`** with Framework **Other**, Output Directory **public**, and Node.js **24.x**. Git is not yet connected, no environment variables or storage resources are configured yet, and no production deployment has been made; those steps remain owner actions.
+The Vercel CLI is authenticated in this workspace as `joshhoffcl-8299` on team `projects-offcl`. Phase 7 created and linked the project **`projects-offcl/wavely`** with Framework **Other**, Output Directory **public**, Node.js **24.x**, and function region **`sin1`**. The project is deployed to production at **https://wavely-neon.vercel.app** (deployment alias `https://wavely-8ts59x7s4-projects-offcl.vercel.app`, alternate alias `https://wavely-projects-offcl.vercel.app`). Git is not yet connected to the Vercel project, so future pushes do not automatically create previews/production deployments; connect the repository in the Vercel dashboard or with `vercel git connect https://github.com/joshhoffcl/WAVELY.git` when ready.
 
 ```bash
 # From the repository root
@@ -559,12 +561,13 @@ For WAVELY’s New Year 2027 audience (countdown explicitly targets **Asia/Manil
 
 ### Provisioning steps
 
-1. In Vercel **Storage** or the Upstash console, create **Upstash for Redis** (Vercel Marketplace slug `upstash/upstash-kv`) named for WAVELY production, primary region **`sin1`**, free plan unless the owner chooses a paid plan. Use a separate staging resource for Preview.
-2. Copy the database’s **REST URL** and **REST token** from the Upstash REST API/Connect section.
-3. In Vercel **Project Settings → Environment Variables**, add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to **Production** (and, if desired, separate staging values to **Preview** and **Development**). Optionally add the rate-limit/capacity overrides from the table above. Never paste real values into Git, `.env.example`, frontend JavaScript, or chat/logs.
-4. Redeploy after changing environment variables; Vercel env changes do not apply to existing deployments until redeployed.
-5. Run `npm run preflight` in the target environment (or locally with the same variables) to confirm HTTPS URL shape and configuration without printing secrets.
-6. Verify connectivity using a **disposable test bottle** only: create via UI/API, submit a test wish, test owner privacy/pause, then delete the test bottle. Do not reset, flush, or bulk-delete production keys.
+1. In Vercel **Storage** or the Upstash console, create **Upstash for Redis** (Vercel Marketplace slug `upstash/upstash-kv`) named for WAVELY production, primary region **`sin1`**, free plan unless the owner chooses a paid plan. **Completed in Phase 7:** resource **`wavely-production`** was provisioned on the free plan in `sin1` and connected to **Production**.
+2. Copy the database’s **REST URL** and **REST token** from the Upstash REST API/Connect section. The Vercel Marketplace integration injects `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `KV_REST_API_READ_ONLY_TOKEN`, `KV_URL`, and `REDIS_URL`; WAVELY reads `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+3. **Completed for Production:** `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` were added to Vercel **Production** as **Secret** env vars using the Marketplace-provided REST URL/token values (values never printed or committed). Optionally add rate-limit/capacity overrides from the table above.
+4. **Preview environment remains owner action:** a second free Upstash database was not available via the Marketplace (only paid plans were offered). Preview env vars are intentionally not pointed at production; create a separate staging database (paid plan or Upstash console) and add staging `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` to **Preview** before creating preview deployments that exercise Redis.
+5. Redeploy after changing environment variables; Vercel env changes do not apply to existing deployments until redeployed.
+6. Run `npm run preflight` in the target environment (or locally with the same variables) to confirm HTTPS URL shape and configuration without printing secrets.
+7. Verify connectivity using a **disposable test bottle** only: create via UI/API, submit a test wish, test owner privacy/pause, then delete the test bottle. Do not reset, flush, or bulk-delete production keys. Phase 7 live API smoke tests created and deleted their disposable test bottle and verified deletion returns 404.
 
 ### Data and operations notes
 
@@ -575,7 +578,7 @@ For WAVELY’s New Year 2027 audience (countdown explicitly targets **Asia/Manil
 
 ## Custom domain preparation
 
-- **Default production URL:** the assigned Vercel production domain (for example `https://<project>.vercel.app`) works with no code changes. Add an optional custom domain in Vercel **Project Settings → Domains**; configure DNS records exactly as Vercel instructs (do not change DNS without owner authorization) and let Vercel issue HTTPS automatically.
+- **Current production URLs:** **https://wavely-neon.vercel.app** (primary alias used in smoke tests) and `https://wavely-projects-offcl.vercel.app`. No custom domain is configured yet (`vercel domains ls` showed 0 domains in team `projects-offcl`). Add an optional custom domain in Vercel **Project Settings → Domains**; configure DNS records exactly as Vercel instructs (do not change DNS without owner authorization) and let Vercel issue HTTPS automatically.
 - **Origin handling:** `api/page.js` builds canonical/Open Graph/Twitter URLs from `getRequestOrigin(req)` (forwarded proto/host). Production requests to the custom domain automatically emit that absolute origin; share links in `public/share.js` use `window.location.origin`. No localhost or temporary preview domains are hardcoded. Preview deployments intentionally use their preview host; verify sharing on the production domain before launch.
 - **Homepage metadata caveat:** `public/index.html` has relative canonical/OG/Twitter URL fallbacks because the production origin is not known at build time; `public/app.js` resolves them to the absolute origin at runtime for browsers. If crawler-visible absolute homepage metadata is required, set the production origin at deploy time (for example via a tiny server-rendered homepage or build-time substitution) — do not hardcode a preview or localhost URL. Bottle pages already server-render absolute metadata from the request origin.
 - **HTTPS:** Vercel serves HTTPS automatically for `*.vercel.app` and configured custom domains; HSTS is set by `vercel.json` and `lib/http.js`. Verify `https://` redirects and certificate status after deployment.
@@ -583,6 +586,7 @@ For WAVELY’s New Year 2027 audience (countdown explicitly targets **Asia/Manil
 ## Monitoring, logging & troubleshooting
 
 - **Where to look:** Vercel dashboard → Project → Deployments (build logs) and Logs/Observability (Function runtime logs, status codes, durations); Upstash console → database metrics/command counts for Redis errors, limits, and latency.
+- **Phase 7 live log review:** Vercel CDN request logs (last hour at audit, 344 records) showed expected `200/201/204/304` traffic plus deliberate smoke-test `400/403/404/405` responses, one pre-configuration `503` on the first deployment before Upstash env vars were added (subsequent 404 check returned correctly), and benign `/favicon.ico` + `/favicon.png` fallback probes (the declared SVG favicon loads 200). No runtime function errors were recorded; the app does not log request bodies, owner keys, or Redis tokens.
 - **What is safe:** API handlers return generic error codes/messages and safe `503`/`500` responses; no stack traces, Redis tokens, owner keys, hashes, or private message contents are returned to users. Do not enable logging that prints request bodies, Authorization headers, or secrets.
 - **Expected status codes:** `201` create/submit, `200` fetch/update, `204` delete, `400` validation, `401` owner auth, `403` private/paused, `404` missing, `405` method, `409` full, `413` body too large, `415` content type, `429` rate limit with `Retry-After`, `503` storage unavailable.
 
@@ -611,23 +615,23 @@ For WAVELY’s New Year 2027 audience (countdown explicitly targets **Asia/Manil
 
 | Requirement | Status | Evidence / next action |
 | --- | --- | --- |
-| GitHub repository is correct | **Verified** | `origin` is `https://github.com/joshhoffcl/WAVELY.git`; fetch/push dry-run succeeded. |
-| Production branch is correct | **Verified** | `main` tracks `origin/main`; clean release commit prepared and pushed fast-forward. |
-| No secrets committed | **Verified** | `.env.example` placeholders only; `.env`/`.vercel`/key files ignored; secret scan of tracked files; no real credentials configured locally. |
-| Vercel project is configured | **Verified** (project/settings) / **Requires owner action** (Git connection) | Project `projects-offcl/wavely` created with Framework Other, Output `public`, Node 24.x; `vercel.json` region `sin1`; connect GitHub repo in Vercel before Git-triggered deployments. |
-| Upstash production database is connected | **Requires owner action** | No storage resources in scope; create dedicated Upstash for Redis (`sin1`) and separate staging DB; configure REST URL/token. |
-| Environment variables are configured | **Requires owner action** | Add `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` to Vercel Production and Preview separately; run `npm run preflight`. |
-| Dynamic bottle routing works | **Verified locally / Not tested live** | Local harness with `vercel.json` rewrite and browser QA passed; verify `/b/{ID}` on preview/production URL. |
-| API routes work | **Verified locally / Not tested live** | 136 automated tests + local browser QA passed; run live API smoke test after deployment. |
-| HTTPS works | **Not tested** | Requires deployed Vercel URL/domain; verify certificate and HSTS after deployment. |
-| Bottle creation works | **Verified locally / Not tested live** | Automated tests + local browser QA creation flow passed; run production smoke test with disposable bottle. |
-| Message submission works | **Verified locally / Not tested live** | Automated tests + local browser QA submission/persistence passed; run production smoke test. |
-| Privacy protection works | **Verified locally / Not tested live** | Owner-only/link-access API tests + browser QA passed; re-verify live owner-only returns 403 without key. |
-| Owner controls work | **Verified locally / Not tested live** | Edit, customize, privacy, pause/resume, delete tests + Phase 5/6 QA passed; verify live. |
-| Sharing links work | **Verified locally / Not tested live** | Share dialog/story card/absolute URL tests + QA passed; verify social metadata on production domain. |
-| Mobile experience works | **Verified locally / Not tested on real device** | Responsive QA 320–1440 px with zero overflow; spot-check real mobile Safari/Chrome. |
-| Production smoke tests pass | **Not tested** | Requires live preview/production URL + Upstash credentials; run checklist after owner configures env. |
-| README is updated | **Verified** | Phase 7 deployment, env, Upstash, domain, monitoring, maintenance, and checklist documentation added. |
+| GitHub repository is correct | **Verified** | `origin` is `https://github.com/joshhoffcl/WAVELY.git`; fetch/push dry-run and push succeeded. |
+| Production branch is correct | **Verified** | `main` tracks `origin/main`; release commit `d4ed421` pushed fast-forward (no force). |
+| No secrets committed | **Verified** | `.env.example` placeholders only; `.env*`/`.vercel` ignored; secret scan of tracked files; Vercel env values never printed; no real credentials in Git. |
+| Vercel project is configured | **Verified** (project/settings) / **Requires owner action** (Git connection) | Project `projects-offcl/wavely` live; Framework Other, Output `public`, Node 24.x, region `sin1`. Git repo not yet connected to Vercel; connect in dashboard or `vercel git connect` for Git-triggered deployments. |
+| Upstash production database is connected | **Verified** (Production) / **Requires owner action** (Preview staging) | `wavely-production` Upstash for Redis free plan, `sin1`, connected to Production; live CRUD/persistence passed. Separate staging DB unavailable on free Marketplace plan; configure paid/separate staging DB for Preview and never point Preview at production. |
+| Environment variables are configured | **Verified** (Production) / **Requires owner action** (Preview) | `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` added as Secrets to Production (mapped from Marketplace `KV_REST_API_URL`/`KV_REST_API_TOKEN`); Preview env intentionally unset until staging DB exists. |
+| Dynamic bottle routing works | **Verified** live | Live `/b/{ID}` 200 with absolute production metadata; deleted/missing bottle 404 unavailable page with noindex. |
+| API routes work | **Verified** live | 137 automated tests + 43/43 live API smoke checks against production Upstash. |
+| HTTPS works | **Verified** | `https://wavely-neon.vercel.app` 200; HSTS/CSP/COOP/security headers verified live; Vercel-managed certificate. |
+| Bottle creation works | **Verified** live | UI and API creation returned 201/unique 16-char ID/owner key/absolute share link; persisted in Upstash. |
+| Message submission works | **Verified** live | UI and API wish submission persisted in Upstash and appeared in owner inbox; 403 while paused. |
+| Privacy protection works | **Verified** live | Owner-only public message read returned 403 with no content leak; link-access returned public fields only; switching back restored 403. |
+| Owner controls work | **Verified** live | Owner key recovery, edit/customize, appearance persistence, pause/resume, message read/saved, delete wish, and permanent bottle delete tested live. |
+| Sharing links work | **Verified** live | Creation/share dialog showed absolute production URL, 1080×1920 story card, PNG download, no owner key; bottle metadata escaped and absolute. |
+| Mobile experience works | **Verified live (390px)** / **Not tested on real device** | Live 1440px and 390px browser checks passed with no overflow; real mobile Safari/Chrome spot-check remains. |
+| Production smoke tests pass | **Verified** | 43/43 live API checks + 25/25 live browser UI checks passed; disposable bottles deleted and 404 confirmed; zero CSP/console/page/log errors. |
+| README is updated | **Verified** | Phase 7 deployment, env, Upstash, domain, monitoring, maintenance, live results, and checklist documentation added. |
 
 ## Testing
 
@@ -641,7 +645,7 @@ npm run preflight -- --repo-only
 
 Latest verified results in this workspace (Phase 7):
 
-- **`npm test`: 136 tests passed, 0 failed** across:
+- **`npm test`: 137 tests passed, 0 failed** across:
   - `tests/validation.test.js` — bottle schema/limits, message schema (7 categories, 5 appearances + aliases), required sender/content, anonymous/invisible rejection, 600-code-point limit, plain-text/XSS handling, status update validation, ID validators.
   - `tests/security.test.js` — IDs, owner keys, SHA-256 hashing, timing-safe verify, bearer parsing, client identifier hashing, rate limit pipeline, Redis config/commands/errors.
   - `tests/request.test.js` — query parsing, origin forwarding/fallbacks, bounded JSON body reader.
@@ -655,7 +659,12 @@ Latest verified results in this workspace (Phase 7):
   - `tests/deployment.test.js` — `vercel.json` static output/rewrite/Singapore region/no invented build command, placeholder-only `.env.example`, and `scripts/preflight.mjs` success/failure/secret-redaction behavior.
 - **`npm run check`: passed** for `scripts/preflight.mjs` and all backend and frontend modules, including `public/countdown.js`, `public/legal-content.js`, `public/share.js`, `public/owner-key.js`, `public/real-bottle.js`, and `lib/bottle-page.js`.
 - **`npm run preflight -- --repo-only`: passed (33/33 checks)** for Vercel config, required files, placeholder env example, and zero runtime dependencies.
-- **Phase 7 deployment audit:** Git remote/branch verified (`origin` `joshhoffcl/WAVELY`, `main`); Vercel CLI authenticated as `joshhoffcl-8299` on team `projects-offcl`; no WAVELY project or storage resource existed yet; Upstash production database and Vercel env vars remain owner actions.
+- **Phase 7 live production smoke tests (production URL https://wavely-neon.vercel.app, live Upstash `wavely-production`):**
+  - **Live API smoke: 43/43 passed** — homepage/assets/headers/CSP/HSTS/COOP; 404 unavailable page; disposable bottle create/persist/shareUrl/owner key; absolute escaped bottle metadata; owner-only privacy 403/no leak; owner inbox; link-access visibility and switch-back; edit/appearance; read/saved; pause/resume; delete wish; permanent bottle delete and 404 afterward; 405/400 safe errors.
+  - **Live browser UI smoke: 25/25 passed** — live homepage countdown/artwork/legal/focus/metadata/fonts; mobile 390px; UI creation with production link/owner key/backup; share dialog/story card/PNG download; visitor wish submission; owner-only reload privacy; owner-key recovery and inbox; customize edit persistence; delete confirmation/completion; deleted page 404; zero CSP/console/page/log errors.
+  - **Live performance measurements (headless Chrome, two runs):** DOMContentLoaded ~1.9–3.5 s, load ~1.9–3.5 s, LCP ~1.9–3.5 s, CLS 0, 23 resources, ~100 KB decoded transfer, 1,023 DOM nodes, ~1.65–1.97 MB JS heap, 7 web fonts loaded; local harness baseline remains ~60–74 ms load. These are real measurements, not Lighthouse scores (Lighthouse CLI was not installed).
+  - **Live log review:** 344 CDN request records reviewed; expected smoke-test 4xx responses plus one pre-env 503 and benign favicon fallback probes; no runtime errors or leaked secrets.
+- **Phase 7 deployment audit:** Git remote/branch verified (`origin` `joshhoffcl/WAVELY`, `main`); Vercel CLI authenticated as `joshhoffcl-8299` on team `projects-offcl`; project `wavely` created/linked, Upstash production resource connected, production env mapped, production deployed and verified; Git connection, Preview staging database/env, and custom domain remain owner actions.
 - **Phase 6 browser QA (local Node harness + mocked Upstash Redis + `vercel.json` headers, headless Chrome via CDP): 68/68 checks passed**, covering:
   - Homepage countdown values against the real clock, one 1-second interval, pause when leaving home, resume on return, exact celebration copy and stopped interval with a fake post-target clock, and reduced-motion animation disabling.
   - Privacy and Terms dialogs on homepage and bottle pages, current content, Escape and Done closing, and focus restoration to the opener.
@@ -674,11 +683,11 @@ Latest verified results in this workspace (Phase 7):
   - Owner-key dialog re-entry after local key loss; delete confirmation copy/labels, cancel preservation, simulated `401` and `503` delete failures preserving local key/owner view/data, successful permanent deletion clearing key only after `204`, completion state with **Return Home** primary, Redis cleanup and link/API `404`.
   - Responsive checks at **360, 390, 430, 768, 1024, and 1440 px** for owner dashboard, live customization preview, share dialog/story card, and visitor view with no horizontal overflow; screenshots saved and visually inspected.
   - Zero console errors, zero uncaught page errors, no unexpected log errors; Redis dump/HTML/DOM/secret scans pass; story card PNG visually inspected for layout/readability (fixed quote alignment and bottle silhouette during QA).
-- **Not run:** live Upstash Redis integration, Vercel deployment, `vercel dev`, real Open Graph previews from social platforms, real-device/screen-reader manual testing, Lighthouse scoring, or actual Instagram upload/Link sticker interaction (no Upstash/Vercel credentials configured in this environment; Instagram posting is intentionally manual).
+- **Not run:** `vercel dev`, real Open Graph previews from social platforms, real-device/screen-reader manual testing, Lighthouse scoring (CLI not installed; CDP metrics measured instead), Preview deployment against a separate staging database (second free Upstash DB not available via Marketplace; Preview env intentionally unset), custom-domain/DNS verification (no domain configured), or actual Instagram upload/Link sticker interaction (Instagram posting is intentionally manual).
 
 ## Phase 6 limitations & remaining issues
 
-- **Live production verification is still required:** configure Upstash Redis and deploy to Vercel, then verify the `/b/:id` rewrite, CSP/HSTS/COOP headers as served by Vercel, live CRUD/Lua rate limiting/capacity/delete flows, and real Open Graph/Twitter card previews.
+- **Live production verification completed for core flows (Phase 7):** production is deployed with Upstash Redis; live API and browser smoke tests passed, including the `/b/:id` rewrite, headers/CSP/HSTS/COOP, CRUD/persistence, privacy/pause, owner controls, sharing/story card, and deletion. Still outstanding: real social-platform preview checks, a separate staging database/Preview deployment, custom domain (if desired), and real-device/screen-reader checks.
 - **Countdown timezone:** the countdown intentionally targets Asia/Manila New Year (`2027-01-01T00:00:00+08:00`). Visitors in other timezones see the same instant; the UI labels the timezone explicitly rather than using the device’s local timezone.
 - **Sound remains disabled:** no licensed audio asset is included. No audio element or playback is shipped; enabling sound later requires a properly licensed asset, user-gesture-only playback, accessible controls, and updated tests.
 - **Homepage static metadata fallback:** `public/index.html` contains relative canonical/OG/Twitter URLs because no production domain is known at build time; `public/app.js` resolves them to absolute URLs from `window.location.origin` at runtime. Crawlers that do not execute JavaScript rely on the relative fallback; if you need strict crawler-visible absolute homepage metadata, set the production origin at deploy time (for example via a small server-rendered homepage or build-time substitution).
@@ -691,7 +700,7 @@ Latest verified results in this workspace (Phase 7):
 
 ## Phase 5 limitations
 
-- No live Upstash/Vercel verification was possible here; production Redis `EVAL`/`cjson` behavior, network latency/errors, and Vercel rewrite behavior should be smoke-tested after configuring environment variables.
+- Live Upstash/Vercel verification was completed in Phase 7 (production CRUD/persistence, rewrite, headers, privacy/pause/delete smoke tests); continue to monitor live Upstash `EVAL`/`cjson` behavior, latency, and rate-limit/capacity under real traffic.
 - The message API does not push updates in real time; new messages appear on page reload, after returning from the composer, or via the owner Refresh button.
 - Rate limiting is a fixed-window counter per hashed network identifier and is shared across bottles for that identifier; forwarded IP headers are suitable behind Vercel but spoofable in untrusted proxies.
 - Owner keys are shown only once; there is no account/email recovery or key rotation. The browser-generated `wavely-owner-key-{ID}.txt` backup is an explicit local export; if both the key and all saved copies are lost, the bottle and its messages cannot be managed or deleted (though link-access bottles can still be viewed via their link).
@@ -704,12 +713,14 @@ Latest verified results in this workspace (Phase 7):
 - Demo routes remain frontend-only and do not persist to Redis; only `#/create` (without `mode=edit`), `/b/{ID}`, and the APIs use the real backend.
 - No replies, reactions, moderation, notifications, global feeds, or accounts are implemented by design.
 
-## Recommended final deployment steps
+## Post-launch / owner follow-ups
 
-1. Configure production `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel (never commit them) and confirm the database is reachable over HTTPS.
-2. Deploy the current workspace to a Vercel preview, then verify `GET /`, `GET /b/{ID}`, `GET /api/bottles?id={ID}`, `POST /api/bottles`, `POST /api/messages?bottle={ID}`, `PATCH`, and `DELETE` against live Redis, including Lua `EVAL`/rate-limit/capacity paths.
-3. Inspect the deployed response headers with `curl -I` or browser DevTools: confirm `Content-Security-Policy`, `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `X-Content-Type-Options` are present on homepage, bottle page, and API routes, and that no CSP violations appear in the browser console.
-4. Run a production smoke test: create a bottle, download/copy the owner key backup, customize and save, toggle privacy with confirmations, pause/resume, submit a visitor wish, download the story card, and delete the bottle; confirm the link returns 404 afterward and Redis keys are removed.
-5. Check real social previews (Open Graph/Twitter) for the homepage and a test bottle page; if absolute homepage URLs are needed by crawlers, set the production origin as noted in the limitations.
-6. Spot-check on real mobile Safari/Chrome and with a screen reader, including dialog focus return, Escape closing, countdown readability at 320 px, and reduced-motion behavior.
-7. Keep the sound feature disabled until a licensed audio asset and accessible user-initiated playback design are approved.
+Completed in Phase 7: production Upstash database provisioned and connected, production env vars mapped, production deployed, headers/routing/CRUD/privacy/owner controls/sharing/delete smoke-tested, and disposable test bottles removed.
+
+Remaining owner actions:
+
+1. **Connect GitHub to Vercel:** run `vercel git connect https://github.com/joshhoffcl/WAVELY.git` or use the Vercel dashboard, set Production Branch `main`, and confirm the first Git-triggered production deployment matches `d4ed421` or later.
+2. **Configure Preview staging:** create a separate Upstash staging database (second free DB was not available via Marketplace) and add staging `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` to Vercel **Preview**; never point Preview at production data. Deploy a preview branch and verify the preview URL before future production promotions.
+3. **Optional custom domain:** add the domain in Vercel Domains, configure DNS as instructed (only with authorization), verify HTTPS/HSTS, and re-check bottle canonical/Open Graph/share links on the custom domain.
+4. **Real-world checks:** refresh Open Graph/Twitter previews with the live production URL (and custom domain if added), spot-check mobile Safari/Chrome and a screen reader, and optionally run Lighthouse against the live URL if a score is required.
+5. **Monitoring:** review Vercel logs/Upstash metrics after traffic; rotate the Upstash token if needed and redeploy; keep the sound feature disabled until a licensed asset is approved.

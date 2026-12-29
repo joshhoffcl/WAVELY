@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WAVELY — Let your wishes find their way.</title>
+  <meta name="description" content="WAVELY is a New Year 2027 keepsake. Create and customize your own message bottle, share one personal link, and collect signed wishes from the people you love.">
+  <meta name="theme-color" content="#071A33">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="WAVELY — New Year 2027">
+  <meta property="og:description" content="A new year. A thousand wishes. Create your own message bottle and let your wishes find their way.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WAVELY">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body data-view="home">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="wavely-mark" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-opacity=".22"/>
+      <path d="M3.8 19.4c3.1-3.5 6.2-3.5 9.3 0s6.2 3.5 9.3 0 4.6-2.3 4.6-2.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M5.8 24.2c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3.8-1.7 3.8-1.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".65"/>
+      <path d="M16 4.6l1.6 4.2 4.2 1.6-4.2 1.6L16 16.2l-1.6-4.2L10.2 10.4l4.2-1.6z" fill="currentColor"/>
+    </symbol>
+  </svg>
+
+  <div class="ocean-backdrop" id="ocean-backdrop" aria-hidden="true"></div>
+
+  <header class="site-header" id="top">
+    <div class="container nav-shell">
+      <a class="brand" href="#/" aria-label="WAVELY home">
+        <svg class="brand-mark" aria-hidden="true" focusable="false"><use href="#wavely-mark"></use></svg>
+        <span class="brand-word">WAVELY</span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open menu">
+        <span class="nav-toggle__bar"></span>
+        <span class="nav-toggle__bar"></span>
+      </button>
+
+      <nav class="primary-nav-wrap" aria-label="Primary">
+        <ul class="primary-nav" id="primary-navigation">
+          <li><a class="nav-link" href="#/" data-nav="home">Home</a></li>
+          <li><a class="nav-link" href="#how-it-works" data-nav="how-it-works">How It Works</a></li>
+          <li><a class="nav-link" href="#about" data-nav="about">About</a></li>
+        </ul>
+        <a class="nav-link nav-link--cta" href="#/create" data-nav="create">Create Your Bottle</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="view" id="view-home" data-view="home">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container">
+          <div class="hero__content" data-reveal>
+            <p class="eyebrow eyebrow--center">New Year 2027 Edition</p>
+            <h1 class="hero__title" id="hero-title">
+              <span class="hero__title-line">A new year.</span>
+              <span class="hero__title-line">A thousand <em>wishes.</em></span>
+            </h1>
+            <p class="hero__description">Somewhere in the ocean, your words are waiting to find their way. Create your own message bottle and let the people who matter fill it with wishes for the year ahead.</p>
+            <div class="hero__actions">
+              <a class="button button--primary" href="#/create">
+                <span>Create Your Bottle</span>
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+              <a class="button button--secondary" href="#how-it-works">
+                <span>How It Works</span>
+              </a>
+            </div>
+            <p class="hero__note">No accounts. No feeds. Just wishes.</p>
+          </div>
+          <div class="hero__art" id="hero-art" data-reveal></div>
+        </div>
+      </section>
+
+      <section class="section how-it-works" id="how-it-works" aria-labelledby="how-title">
+        <div class="container">
+          <div class="section-heading section-heading--center" data-reveal>
+            <p class="eyebrow eyebrow--center">How WAVELY works</p>
+            <h2 class="section-title" id="how-title">Three small steps to send a wish.</h2>
+            <p class="section-copy">One bottle, one link, and a place for the words people might not think to say out loud.</p>
+          </div>
+
+          <ol class="steps-grid">
+            <li class="step-card" data-reveal>
+              <span class="step-card__number">01</span>
+              <div class="step-card__art" data-step-art="create" aria-hidden="true"></div>
+              <h3>Create Your Bottle</h3>
+              <p>Customize a special New Year bottle.</p>
+            </li>
+            <li class="step-card" data-reveal>
+              <span class="step-card__number">02</span>
+              <div class="step-card__art" data-step-art="share" aria-hidden="true"></div>
+              <h3>Share Your Link</h3>
+              <p>Invite friends and loved ones to leave messages.</p>
+            </li>
+            <li class="step-card" data-reveal>
+              <span class="step-card__number">03</span>
+              <div class="step-card__art" data-step-art="receive" aria-hidden="true"></div>
+              <h3>Receive Their Wishes</h3>
+              <p>Open your bottle and discover their heartfelt messages.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section about" id="about" aria-labelledby="about-title">
+        <div class="container">
+          <div class="about__grid">
+            <div class="about__copy" data-reveal>
+              <p class="eyebrow">About WAVELY</p>
+              <h2 class="section-title" id="about-title">A personal bottle, <em>not a public feed.</em></h2>
+              <p>WAVELY is a small New Year keepsake, inspired by the simple ritual of writing a wish and sending it out to sea. It is not a social network — there are no followers, public profiles, or endless feeds.</p>
+              <p>Every bottle belongs to one person. You create it, share one private link with the people you choose, and keep the wishes they send inside it.</p>
+            </div>
+
+            <aside class="principle-card" aria-label="How personal bottles work" data-reveal>
+              <p class="principle-card__label">The WAVELY way</p>
+              <ul class="principles">
+                <li class="principle">
+                  <span class="principle__icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false"><circle cx="10" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 16.5c.7-3 2.7-4.5 5.5-4.5s4.8 1.5 5.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  </span>
+                  <div>
+                    <h3>One owner.</h3>
+                    <p>Every bottle belongs to one person and one story.</p>
+                  </div>
+                </li>
+                <li class="principle">
+                  <span class="principle__icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false"><path d="M8.2 11.8 11.8 8.2M7.2 7.2l-1.5 1.5a3 3 0 0 0 4.2 4.2l1.5-1.5M12.8 12.8l1.5-1.5a3 3 0 0 0-4.2-4.2l-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  </span>
+                  <div>
+                    <h3>One link.</h3>
+                    <p>Visitors only see the bottle they were invited to open.</p>
+                  </div>
+                </li>
+                <li class="principle">
+                  <span class="principle__icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false"><rect x="4" y="9" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="13" r="1.2" fill="currentColor"/></svg>
+                  </span>
+                  <div>
+                    <h3>No public feed.</h3>
+                    <p>Wishes stay inside the bottle they were sent to.</p>
+                  </div>
+                </li>
+              </ul>
+            </aside>
+          </div>
+
+          <div class="personal-flow" data-reveal aria-label="How a personal bottle works">
+            <div class="personal-flow__step">
+              <span class="personal-flow__number">01</span>
+              <div><h3>You create a bottle</h3><p>Choose its glass, stopper, decorations, and atmosphere.</p></div>
+            </div>
+            <span class="personal-flow__arrow" aria-hidden="true">→</span>
+            <div class="personal-flow__step">
+              <span class="personal-flow__number">02</span>
+              <div><h3>You share one link</h3><p>Only the people you invite can open your bottle.</p></div>
+            </div>
+            <span class="personal-flow__arrow" aria-hidden="true">→</span>
+            <div class="personal-flow__step">
+              <span class="personal-flow__number">03</span>
+              <div><h3>Friends leave wishes</h3><p>They write, sign their name, and fold a note into your bottle.</p></div>
+            </div>
+            <span class="personal-flow__arrow" aria-hidden="true">→</span>
+            <div class="personal-flow__step">
+              <span class="personal-flow__number">04</span>
+              <div><h3>Only you read them</h3><p>Open each wish when you’re ready. No public feed, ever.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section example-section" aria-labelledby="example-title">
+        <div class="container example-grid">
+          <div class="example-stage" data-reveal>
+            <div class="bottle-stage atmosphere--moonlit example-stage__frame">
+              <div class="bottle-stage__top">
+                <span class="stage-label">An example bottle</span>
+                <span class="stage-label stage-label--muted">New Year 2027</span>
+              </div>
+              <div class="bottle-stage__art" id="home-example-art" aria-hidden="true"></div>
+              <p class="bottle-stage__hint">A few wishes from people who care.</p>
+            </div>
+          </div>
+
+          <div class="example-content" data-reveal>
+            <p class="eyebrow">A glimpse inside</p>
+            <h2 class="section-title" id="example-title">Wishes that found <em>their way.</em></h2>
+            <p class="section-copy">This is what a bottle looks like when the people you love leave a little of themselves inside. Each note is signed, kept personal, and meant for the owner’s eyes.</p>
+
+            <div class="example-wishes">
+              <article class="example-wish note-style--classic">
+                <div class="example-wish__top">
+                  <span class="example-wish__avatar" aria-hidden="true">E</span>
+                  <div><p class="example-wish__name">Elena</p><p class="example-wish__meta">New Beginnings · Dec 28</p></div>
+                </div>
+                <p class="example-wish__text">“May your 2027 be full of slow mornings, brave beginnings, and people who make you feel at home.”</p>
+              </article>
+              <article class="example-wish note-style--midnight">
+                <div class="example-wish__top">
+                  <span class="example-wish__avatar" aria-hidden="true">N</span>
+                  <div><p class="example-wish__name">Noah</p><p class="example-wish__meta">Thank You, 2026 · Dec 28</p></div>
+                </div>
+                <p class="example-wish__text">“Thank you for the laughter, the late-night talks, and for always knowing when to send the perfect playlist.”</p>
+              </article>
+              <article class="example-wish note-style--champagne">
+                <div class="example-wish__top">
+                  <span class="example-wish__avatar" aria-hidden="true">P</span>
+                  <div><p class="example-wish__name">Priya</p><p class="example-wish__meta">Dreams and Wishes · Dec 27</p></div>
+                </div>
+                <p class="example-wish__text">“I hope this year brings you the kind of luck that feels like quiet confidence — and a window seat on every flight.”</p>
+              </article>
+            </div>
+
+            <div class="example-actions">
+              <a class="button button--primary" href="#/owner">Open the example bottle</a>
+              <a class="button button--secondary" href="#/visitor">Preview the visitor view</a>
+            </div>
+            <p class="demo-note">Example bottle only — WAVELY does not have a public feed or random discovery.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section cta-section" aria-labelledby="cta-title">
+        <div class="container">
+          <div class="cta-panel" data-reveal>
+            <div class="cta-panel__glow" aria-hidden="true"></div>
+            <p class="eyebrow eyebrow--center">Your turn</p>
+            <h2 class="section-title" id="cta-title">Your 2027 bottle is waiting.</h2>
+            <p class="section-copy">A few clicks to create it. One link to share it. A whole year of wishes to keep.</p>
+            <div class="cta-panel__actions">
+              <a class="button button--primary" href="#/create">Create Your Bottle</a>
+              <a class="button button--secondary" href="#how-it-works">See how it works</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="view" id="view-create" data-view="create" hidden></section>
+    <section class="view" id="view-owner" data-view="owner" hidden></section>
+    <section class="view" id="view-visitor" data-view="visitor" hidden></section>
+    <section class="view" id="view-wish" data-view="wish" hidden></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#/" aria-label="WAVELY home">
+            <svg class="brand-mark" aria-hidden="true" focusable="false"><use href="#wavely-mark"></use></svg>
+            <span class="brand-word">WAVELY</span>
+          </a>
+          <p class="footer-tagline">Let your wishes find their way.</p>
+          <p class="footer-copy">A New Year 2027 keepsake for the people you carry with you.</p>
+          <button class="footer-share" type="button" data-share-page>
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <circle cx="15" cy="4.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="5" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="15" cy="15.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="m7 9 6-3.4M7 11l6 3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span>Share WAVELY</span>
+          </button>
+        </div>
+
+        <div>
+          <h2 class="footer-heading">Explore</h2>
+          <ul class="footer-links">
+            <li><a class="footer-link" href="#/">Home</a></li>
+            <li><a class="footer-link" href="#how-it-works">How It Works</a></li>
+            <li><a class="footer-link" href="#about">About</a></li>
+            <li><a class="footer-link" href="#/create">Create Your Bottle</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="footer-heading">Legal</h2>
+          <ul class="footer-links">
+            <li><button class="footer-link" type="button" data-legal="privacy">Privacy</button></li>
+            <li><button class="footer-link" type="button" data-legal="terms">Terms</button></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2027 WAVELY. All rights reserved.</p>
+        <p>New Year 2027 Edition · Frontend preview</p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="app-dialog app-dialog--wide preview-dialog" id="preview-dialog" aria-labelledby="preview-dialog-title">
+    <div class="dialog-card preview-modal">
+      <button class="dialog-close" type="button" data-close-dialog aria-label="Close bottle preview">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <div class="preview-modal__grid">
+        <div class="bottle-stage atmosphere--midnight" id="preview-stage">
+          <div class="bottle-stage__top">
+            <span class="stage-label">Visitor preview</span>
+            <span class="stage-label stage-label--muted">New Year 2027</span>
+          </div>
+          <div class="bottle-stage__art" id="preview-stage-art"></div>
+        </div>
+        <div class="preview-modal__content">
+          <p class="eyebrow">A peek at your bottle</p>
+          <h2 id="preview-dialog-title">This is how your bottle will greet visitors.</h2>
+          <p class="preview-modal__owner" id="preview-owner"></p>
+          <h3 id="preview-title"></h3>
+          <p class="preview-modal__intro" id="preview-intro"></p>
+          <div class="preview-modal__note">This is a frontend preview. Nothing is saved to a server yet.</div>
+          <div class="dialog-actions">
+            <button class="button button--secondary" type="button" data-close-dialog>Keep customizing</button>
+            <button class="button button--primary" type="button" id="preview-create-button">Create My Bottle</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="app-dialog app-dialog--wide share-dialog" id="share-dialog" aria-labelledby="share-dialog-title">
+    <div class="dialog-card share-modal">
+      <button class="dialog-close" type="button" data-close-dialog aria-label="Close share dialog">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <div class="share-modal__grid">
+        <div class="share-card-preview" id="share-card-preview"></div>
+        <div class="share-modal__content">
+          <p class="eyebrow">Share your bottle</p>
+          <h2 id="share-dialog-title">Let the wishes find their way.</h2>
+          <p class="share-modal__copy" id="share-dialog-copy">Send this link to the people you love. They don’t need an account — just a name and a wish.</p>
+
+          <div class="share-link-box">
+            <label class="share-link-box__label" for="share-link-input">Your bottle link</label>
+            <div class="share-link-row">
+              <input id="share-link-input" type="text" readonly aria-label="Demo bottle link">
+              <button class="button button--primary button--compact" id="share-copy-button" type="button">Copy Link</button>
+            </div>
+            <p class="share-link-box__note">Demo link placeholder — real link generation arrives with the backend.</p>
+          </div>
+
+          <div class="share-modal__actions">
+            <button class="button button--secondary button--compact" id="share-native-button" type="button" hidden>Share via device</button>
+            <button class="button button--ghost button--compact" id="share-caption-button" type="button">Copy caption</button>
+          </div>
+
+          <div class="share-instructions">
+            <h3>How to share</h3>
+            <ol>
+              <li>Copy your bottle link.</li>
+              <li>Send it to friends or family with a short note.</li>
+              <li>They open the link, write a wish, and sign their name.</li>
+            </ol>
+          </div>
+
+          <div class="share-story-tip">
+            <h3>For your Instagram Story</h3>
+            <p>Screenshot or save the card on the left, add it to your Story, and paste your bottle link into the link sticker. WAVELY doesn’t post to Instagram for you.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="app-dialog app-dialog--medium message-dialog" id="message-dialog" aria-labelledby="message-dialog-title">
+    <div class="dialog-card message-viewer">
+      <button class="dialog-close" type="button" data-close-dialog aria-label="Close message">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <div class="message-viewer__head">
+        <p class="eyebrow">A wish for you</p>
+        <h2 id="message-dialog-title">Open a note from your bottle.</h2>
+      </div>
+      <div class="message-viewer__stage">
+        <article class="message-letter note-style--classic" id="message-letter">
+          <div class="message-letter__fold" aria-hidden="true"></div>
+          <p class="message-letter__category" id="message-category">New Beginnings</p>
+          <p class="message-letter__content" id="message-content"></p>
+          <div class="message-letter__footer">
+            <div>
+              <p class="message-letter__sender" id="message-sender"></p>
+              <p class="message-letter__date" id="message-date"></p>
+            </div>
+            <span class="message-letter__seal" aria-hidden="true">W</span>
+          </div>
+        </article>
+      </div>
+      <p class="message-viewer__style" id="message-style-label">Classic Paper</p>
+      <div class="message-viewer__actions">
+        <button class="button button--secondary button--compact" type="button" data-close-dialog>Close</button>
+        <button class="button button--secondary button--compact" type="button" id="message-save-button" aria-pressed="false">Save Message</button>
+        <button class="button button--danger-ghost button--compact" type="button" id="message-remove-button">Remove Message</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="app-dialog app-dialog--narrow privacy-dialog" id="privacy-dialog" aria-labelledby="privacy-dialog-title">
+    <div class="dialog-card privacy-card">
+      <button class="dialog-close" type="button" data-close-dialog aria-label="Close privacy settings">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <p class="eyebrow">Privacy settings</p>
+      <h2 id="privacy-dialog-title">Your bottle, your circle.</h2>
+      <p class="privacy-card__copy">Your bottle is personal by design. It is never listed in a public feed or discovery page.</p>
+
+      <label class="toggle-row" for="privacy-show-count">
+        <span class="toggle-row__text">
+          <strong>Show wish count on my bottle</strong>
+          <small>Visitors can see how many wishes have arrived, but never the messages themselves.</small>
+        </span>
+        <input class="toggle-input" id="privacy-show-count" type="checkbox">
+        <span class="toggle-switch" aria-hidden="true"></span>
+      </label>
+
+      <div class="privacy-readonly">
+        <span class="privacy-readonly__icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" focusable="false"><rect x="4" y="9" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="13" r="1.2" fill="currentColor"/></svg>
+        </span>
+        <div><strong>Who can read wishes</strong><p>Only you, the bottle owner.</p></div>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="button button--primary" type="button" id="privacy-done">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="app-dialog app-dialog--medium legal-dialog" id="legal-dialog" aria-labelledby="legal-dialog-title">
+    <div class="dialog-card legal-card">
+      <button class="dialog-close" type="button" data-close-dialog aria-label="Close policy">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <p class="eyebrow">WAVELY policies</p>
+      <h2 id="legal-dialog-title">Privacy</h2>
+      <div class="legal-body" id="legal-dialog-body"></div>
+      <div class="dialog-actions">
+        <button class="button button--primary" type="button" data-close-dialog>Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="app-dialog app-dialog--narrow confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-copy">
+    <div class="dialog-card confirm-card">
+      <div class="confirm-card__icon" aria-hidden="true">!</div>
+      <p class="eyebrow">Please confirm</p>
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-copy"></p>
+      <div class="dialog-actions">
+        <button class="button button--secondary" type="button" id="confirm-cancel">Cancel</button>
+        <button class="button button--danger" type="button" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="wish-flight" id="wish-flight" hidden>
+    <div class="wish-flight__backdrop" aria-hidden="true"></div>
+    <div class="wish-flight__stage" role="status" aria-live="polite">
+      <div class="wish-flight__copy" id="wish-flight-copy">
+        <p class="eyebrow eyebrow--center">Folding your wish</p>
+        <h2 id="wish-flight-title">A little note, on its way.</h2>
+        <p id="wish-flight-text">Watch your words fold into a paper note and drift toward the bottle.</p>
+      </div>
+      <div class="wish-flight__scene" id="wish-flight-scene" aria-hidden="true">
+        <div class="flight-note" id="flight-note">
+          <div class="flight-note__paper note-style--classic" id="flight-note-paper">
+            <span class="flight-note__line"></span>
+            <span class="flight-note__line"></span>
+            <span class="flight-note__line flight-note__line--short"></span>
+            <span class="flight-note__seal"></span>
+          </div>
+        </div>
+        <div class="flight-bottle" id="flight-bottle"></div>
+        <span class="flight-spark flight-spark--1"></span>
+        <span class="flight-spark flight-spark--2"></span>
+        <span class="flight-spark flight-spark--3"></span>
+      </div>
+      <div class="wish-success" id="wish-success" hidden>
+        <div class="wish-success__icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" focusable="false"><path d="M16 4l2.8 7.2L26 14l-7.2 2.8L16 24l-2.8-7.2L6 14l7.2-2.8z" fill="currentColor"/></svg>
+        </div>
+        <p class="eyebrow eyebrow--center">Wish folded</p>
+        <h2 id="wish-success-title">Your wish is on its way.</h2>
+        <p id="wish-success-text">In this frontend demo, your wish has been added to the bottle preview. Nothing was sent to a server.</p>
+        <div class="wish-success__actions">
+          <a class="button button--primary" href="#/visitor" id="wish-success-bottle">Return to the bottle</a>
+          <a class="button button--secondary" href="#/owner" id="wish-success-owner">See it in the owner view</a>
+          <button class="button button--ghost" type="button" id="wish-success-another">Write another wish</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

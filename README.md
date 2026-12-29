@@ -521,7 +521,7 @@ WAVELY is a static frontend in `public/` plus Node.js serverless functions in `a
 
 ### Deploying with Vercel CLI
 
-The Vercel CLI is authenticated in this workspace as `joshhoffcl-8299` on team `projects-offcl`. Phase 7 created and linked the project **`projects-offcl/wavely`** with Framework **Other**, Output Directory **public**, Node.js **24.x**, and function region **`sin1`**. The project is deployed to production at **https://wavely-neon.vercel.app** (latest deployment `https://wavely-aluqqx40o-projects-offcl.vercel.app`, alternate alias `https://wavely-projects-offcl.vercel.app`). Git is not yet connected to the Vercel project, so future pushes do not automatically create previews/production deployments; connect the repository in the Vercel dashboard or with `vercel git connect https://github.com/joshhoffcl/WAVELY.git` when ready.
+The Vercel CLI is authenticated in this workspace as `joshhoffcl-8299` on team `projects-offcl`. Phase 7 created and linked the project **`projects-offcl/wavely`** with Framework **Other**, Output Directory **public**, Node.js **24.x**, and function region **`sin1`**. The project is deployed to production at **https://wavely-neon.vercel.app** (alternate alias `https://wavely-projects-offcl.vercel.app`; each `vercel deploy` also produces a unique immutable deployment URL). Git is not yet connected to the Vercel project, so future pushes do not automatically create previews/production deployments; connect the repository in the Vercel dashboard or with `vercel git connect https://github.com/joshhoffcl/WAVELY.git` when ready.
 
 ```bash
 # From the repository root

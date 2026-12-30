@@ -50,13 +50,17 @@ import {
   getMessageStats,
   isAnonymousSenderName,
   isValidFacebookProfileUrl,
+  isValidInstagramProfileUrl,
   isValidMessageId,
   normalizeFacebookProfileUrl,
+  normalizeInstagramProfileUrl,
   normalizeMessageAppearance,
   normalizeMessageFromApi,
   normalizeMessagesFromApi,
   sanitizeMessageContent,
   sanitizeSenderName,
+  validateFacebookProfileUrl,
+  validateInstagramProfileUrl,
   validateMessageDraft,
 } from "../public/message-model.js";
 import { renderBottlePage } from "../lib/bottle-page.js";
@@ -499,7 +503,12 @@ test("message model mirrors the Phase 2 categories and note styles exactly", () 
   assert.deepEqual(MESSAGE_APPEARANCES, NOTE_STYLES.map((style) => style.id));
   assert.equal(MESSAGE_CATEGORIES.length, 7);
   assert.equal(MESSAGE_APPEARANCES.length, 5);
-  assert.deepEqual(MESSAGE_LIMITS, { senderName: 40, facebookUrl: 2048, content: 600 });
+  assert.deepEqual(MESSAGE_LIMITS, {
+    senderName: 40,
+    facebookUrl: 2048,
+    instagramUrl: 2048,
+    content: 600,
+  });
   assert.deepEqual(MESSAGE_APPEARANCE_ALIASES, {
     "classic-paper": "classic",
     "midnight-blue": "midnight",
@@ -527,6 +536,7 @@ test("client message validation mirrors server rules and sanitizes plain text", 
   const valid = {
     senderName: "  Joshua  ",
     facebookUrl: "  https://www.facebook.com/joshua.profile  ",
+    instagramUrl: "  https://www.instagram.com/joshua.profile/  ",
     content: "  Wishing you a bright 2027!\r\n\r\n\r\nWith love.  ",
     category: "new-beginnings",
     noteStyle: "champagne",
@@ -536,6 +546,7 @@ test("client message validation mirrors server rules and sanitizes plain text", 
   assert.deepEqual(buildMessagePayload(valid), {
     senderName: "Joshua",
     facebookUrl: "https://www.facebook.com/joshua.profile",
+    instagramUrl: "https://www.instagram.com/joshua.profile/",
     content: "Wishing you a bright 2027!\n\nWith love.",
     category: "new-beginnings",
     appearance: "champagne",
@@ -547,6 +558,7 @@ test("client message validation mirrors server rules and sanitizes plain text", 
     {
       senderName: "Joshua",
       facebookUrl: "https://www.facebook.com/joshua.profile",
+      instagramUrl: "https://www.instagram.com/joshua.profile/",
       content: "Wishing you a bright 2027!\n\nWith love.",
       category: "new-beginnings",
       appearance: "champagne",
@@ -560,18 +572,23 @@ test("client message validation mirrors server rules and sanitizes plain text", 
     [{ ...valid, senderName: "Anonymous" }, "senderName", /other than Anonymous/],
     [{ ...valid, senderName: "\u200B\uFEFF" }, "senderName", /Please enter your name\./],
     [{ ...valid, senderName: "x".repeat(41) }, "senderName", /40 characters/],
-    [{ ...valid, facebookUrl: "" }, "facebookUrl", /Please provide a valid Facebook profile URL\./],
+    [{ ...valid, facebookUrl: "" }, "facebookUrl", /Please enter your Facebook profile link\./],
     [{ ...valid, facebookUrl: "http://facebook.com/joshua" }, "facebookUrl", /valid Facebook profile URL/],
     [{ ...valid, facebookUrl: "https://facebook.com.evil.example/joshua" }, "facebookUrl", /valid Facebook profile URL/],
     [{ ...valid, facebookUrl: "javascript:alert(1)" }, "facebookUrl", /valid Facebook profile URL/],
+    [{ ...valid, facebookUrl: "https://facebook.com/reel/example/" }, "facebookUrl", /not a post or video link/],
+    [{ ...valid, instagramUrl: "" }, "instagramUrl", /Please enter your Instagram profile link\./],
+    [{ ...valid, instagramUrl: "http://instagram.com/joshua" }, "instagramUrl", /valid Instagram profile URL/],
+    [{ ...valid, instagramUrl: "https://instagram.com.evil.example/joshua" }, "instagramUrl", /valid Instagram profile URL/],
+    [{ ...valid, instagramUrl: "https://www.instagram.com/p/example/" }, "instagramUrl", /not a post or video link/],
     [{ ...valid, content: "" }, "content", /Please write a message before sending\./],
     [{ ...valid, content: "   \n\n  " }, "content", /Please write a message before sending\./],
     [{ ...valid, content: "\u200B\u2060" }, "content", /Please write a message before sending\./],
     [{ ...valid, content: "x".repeat(601) }, "content", /600 characters/],
     [{ ...valid, category: "unknown" }, "category", /message category/],
     [{ ...valid, noteStyle: "neon" }, "appearance", /note appearance/],
-    [{ ...valid, consent: false }, "consent", /confirm that you understand/],
-    [{ ...valid, consent: undefined }, "consent", /confirm that you understand/],
+    [{ ...valid, consent: false }, "consent", /Please acknowledge the privacy notice\./],
+    [{ ...valid, consent: undefined }, "consent", /Please acknowledge the privacy notice\./],
   ];
   for (const [draft, field, pattern] of cases) {
     const errors = validateMessageDraft(draft);
@@ -592,36 +609,64 @@ test("client Facebook profile URL validation matches the server allowlist", () =
     ["https://www.facebook.com/your.profile", "https://www.facebook.com/your.profile"],
     ["https://m.facebook.com/jane.doe/", "https://m.facebook.com/jane.doe/"],
     ["https://web.facebook.com/jane.doe?mibextid=abc", "https://web.facebook.com/jane.doe"],
-    ["https://fb.com/jane.doe", "https://fb.com/jane.doe"],
-    ["https://www.fb.com/jane.doe", "https://www.fb.com/jane.doe"],
     [
       "https://www.facebook.com/profile.php?id=100012345678901",
       "https://www.facebook.com/profile.php?id=100012345678901",
+    ],
+    [
+      "https://www.facebook.com/people/person-name/123456789",
+      "https://www.facebook.com/people/person-name/123456789",
+    ],
+    [
+      "https://www.facebook.com/people/Person-Name/123456789/",
+      "https://www.facebook.com/people/Person-Name/123456789/",
     ],
   ];
   for (const [input, expected] of accepted) {
     assert.equal(normalizeFacebookProfileUrl(input), expected);
     assert.equal(isValidFacebookProfileUrl(input), true);
+    assert.equal(validateFacebookProfileUrl(input).valid, true);
+  }
+
+  const missing = ["", "   ", undefined];
+  for (const input of missing) {
+    assert.equal(normalizeFacebookProfileUrl(input), "", JSON.stringify(input));
+    assert.equal(isValidFacebookProfileUrl(input), false, JSON.stringify(input));
+    assert.equal(validateFacebookProfileUrl(input).reason, "missing");
+  }
+
+  const nonProfile = [
+    "https://facebook.com/groups/some-group",
+    "https://facebook.com/jane.doe/posts/123",
+    "https://www.facebook.com/reel/example/",
+    "https://www.facebook.com/share/p/example/",
+    "https://www.facebook.com/watch/",
+    "https://www.facebook.com/marketplace/",
+    "https://www.facebook.com/pages/example/",
+  ];
+  for (const input of nonProfile) {
+    assert.equal(normalizeFacebookProfileUrl(input), "", input);
+    assert.equal(isValidFacebookProfileUrl(input), false, input);
+    assert.equal(validateFacebookProfileUrl(input).reason, "non_profile", input);
   }
 
   const rejected = [
-    "",
-    "   ",
     "http://facebook.com/jane.doe",
     "https://facebook.com.evil.example/jane.doe",
     "https://facebook.com@evil.example/jane.doe",
     "https://facebook.com:8443/jane.doe",
     "https://facebook.com./jane.doe",
     "https://facebook.com\\@evil.example/jane.doe",
+    "https://fb.com/jane.doe",
+    "https://www.fb.com/jane.doe",
     "javascript:alert(1)",
     "data:text/html,<script>alert(1)</script>",
     "https://facebook.com/",
-    "https://facebook.com/groups/some-group",
-    "https://facebook.com/jane.doe/posts/123",
     "https://facebook.com/jane%2Fdoe",
     "https://facebook.com/profile.php",
     "https://facebook.com/profile.php?id=abc",
     "https://facebook.com/profile.php?id=123&id=456",
+    "https://facebook.com/people/person-name/abc",
     "https://facebook.com/" + "a".repeat(2030),
     null,
     123,
@@ -632,11 +677,74 @@ test("client Facebook profile URL validation matches the server allowlist", () =
   }
 });
 
+test("client Instagram profile URL validation matches the server allowlist", () => {
+  const accepted = [
+    ["https://www.instagram.com/username/", "https://www.instagram.com/username/"],
+    ["https://instagram.com/username", "https://instagram.com/username"],
+    ["https://m.instagram.com/username/", "https://m.instagram.com/username/"],
+    ["https://www.instagram.com/your.username/?igsh=abc", "https://www.instagram.com/your.username/"],
+    ["  HTTPS://WWW.INSTAGRAM.COM/Jane_Doe  ", "https://www.instagram.com/Jane_Doe"],
+  ];
+  for (const [input, expected] of accepted) {
+    assert.equal(normalizeInstagramProfileUrl(input), expected);
+    assert.equal(isValidInstagramProfileUrl(input), true);
+    assert.equal(validateInstagramProfileUrl(input).valid, true);
+  }
+
+  const missing = ["", "   ", undefined];
+  for (const input of missing) {
+    assert.equal(normalizeInstagramProfileUrl(input), "", JSON.stringify(input));
+    assert.equal(isValidInstagramProfileUrl(input), false, JSON.stringify(input));
+    assert.equal(validateInstagramProfileUrl(input).reason, "missing");
+  }
+
+  const nonProfile = [
+    "https://www.instagram.com/p/example/",
+    "https://www.instagram.com/reel/example/",
+    "https://www.instagram.com/stories/username/123456/",
+    "https://www.instagram.com/explore/",
+    "https://www.instagram.com/direct/",
+    "https://www.instagram.com/hashtag/example/",
+    "https://www.instagram.com/locations/example/",
+    "https://www.instagram.com/share/example/",
+  ];
+  for (const input of nonProfile) {
+    assert.equal(normalizeInstagramProfileUrl(input), "", input);
+    assert.equal(isValidInstagramProfileUrl(input), false, input);
+    assert.equal(validateInstagramProfileUrl(input).reason, "non_profile", input);
+  }
+
+  const rejected = [
+    "http://www.instagram.com/username",
+    "https://www.instagram.com.evil.example/username/",
+    "https://instagram.com@evil.example/username",
+    "https://instagram.com:8443/username",
+    "https://instagram.com./username",
+    "https://www.instagram.com\\@evil.example/username",
+    "https://fb.com/username",
+    "javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "https://www.instagram.com/",
+    "https://www.instagram.com/username/extra",
+    "https://www.instagram.com/user%2Fname",
+    "https://www.instagram.com/.username",
+    "https://www.instagram.com/username.",
+    "https://www.instagram.com/" + "a".repeat(2030),
+    null,
+    123,
+  ];
+  for (const input of rejected) {
+    assert.equal(normalizeInstagramProfileUrl(input), "", JSON.stringify(input));
+    assert.equal(isValidInstagramProfileUrl(input), false, JSON.stringify(input));
+  }
+});
+
 test("message API normalization, stats, and filtering preserve privacy-safe status fields", () => {
   const apiMessage = {
     id: "AbCdEfGhIjKlMnOp",
     senderName: "Maya",
     facebookUrl: "https://www.facebook.com/maya.profile",
+    instagramUrl: "https://www.instagram.com/maya.profile/",
     content: "A wish for 2027.",
     category: "dreams-wishes",
     appearance: "midnight-blue",
@@ -648,6 +756,7 @@ test("message API normalization, stats, and filtering preserve privacy-safe stat
     id: "AbCdEfGhIjKlMnOp",
     senderName: "Maya",
     facebookUrl: "https://www.facebook.com/maya.profile",
+    instagramUrl: "https://www.instagram.com/maya.profile/",
     content: "A wish for 2027.",
     category: "dreams-wishes",
     appearance: "midnight",
@@ -663,6 +772,7 @@ test("message API normalization, stats, and filtering preserve privacy-safe stat
   assert.equal(normalizedPublic.isRead, false);
   assert.equal(normalizedPublic.isSaved, false);
   assert.equal(normalizedPublic.facebookUrl, "https://www.facebook.com/maya.profile");
+  assert.equal(normalizedPublic.instagramUrl, "https://www.instagram.com/maya.profile/");
 
   assert.equal(normalizeMessageFromApi({ ...apiMessage, id: "bad" }), null);
   assert.equal(normalizeMessageFromApi(null), null);
@@ -683,11 +793,14 @@ test("message API normalization, stats, and filtering preserve privacy-safe stat
     createdAt: "2026-12-29T10:00:00.000Z",
   });
   assert.equal(legacy.facebookUrl, "");
+  assert.equal(legacy.instagramUrl, "");
   const unsafe = normalizeMessageFromApi({
     ...apiMessage,
     facebookUrl: "https://facebook.com.evil.example/maya",
+    instagramUrl: "https://www.instagram.com/p/example/",
   });
   assert.equal(unsafe.facebookUrl, "");
+  assert.equal(unsafe.instagramUrl, "");
 
   const list = normalizeMessagesFromApi({
     messages: [
@@ -756,6 +869,7 @@ test("message API client sends expected message endpoints, auth headers, and pay
     const payload = {
       senderName: "Maya",
       facebookUrl: "https://www.facebook.com/maya.profile",
+      instagramUrl: "https://www.instagram.com/maya.profile/",
       content: "A wish.",
       category: "new-beginnings",
       appearance: "classic",
@@ -811,6 +925,7 @@ test("message API client validates input before fetch and maps message errors", 
     const payload = {
       senderName: "Maya",
       facebookUrl: "https://www.facebook.com/maya.profile",
+      instagramUrl: "https://www.instagram.com/maya.profile/",
       content: "A wish.",
       category: "new-beginnings",
       appearance: "classic",
@@ -830,6 +945,14 @@ test("message API client validates input before fetch and maps message errors", 
     );
     await assert.rejects(
       () => submitMessage(BOTTLE_ID, { ...payload, facebookUrl: "" }),
+      (error) => error instanceof ApiError && error.code === "validation_error",
+    );
+    await assert.rejects(
+      () => submitMessage(BOTTLE_ID, { ...payload, instagramUrl: "" }),
+      (error) => error instanceof ApiError && error.code === "validation_error",
+    );
+    await assert.rejects(
+      () => submitMessage(BOTTLE_ID, { ...payload, instagramUrl: "https://www.instagram.com/p/example/" }),
       (error) => error instanceof ApiError && error.code === "validation_error",
     );
     await assert.rejects(
@@ -892,6 +1015,7 @@ test("message API client validates input before fetch and maps message errors", 
           submitMessage(BOTTLE_ID, {
             senderName: "Maya",
             facebookUrl: "https://www.facebook.com/maya.profile",
+            instagramUrl: "https://www.instagram.com/maya.profile/",
             content: "A wish.",
             category: "new-beginnings",
             appearance: "classic",

@@ -25,6 +25,7 @@ function validMessageBody(overrides = {}) {
   return {
     senderName: "Joshua",
     facebookUrl: "https://www.facebook.com/joshua.profile",
+    instagramUrl: "https://www.instagram.com/joshua.profile/",
     content: "Wishing you happiness and success in 2027!",
     category: "new-beginnings",
     appearance: "champagne",
@@ -162,6 +163,7 @@ test("POST creates a signed message, stores it in Redis, and returns only public
   assert.match(payload.message.id, /^[A-Za-z0-9_-]{16}$/);
   assert.equal(payload.message.senderName, "Joshua");
   assert.equal(payload.message.facebookUrl, "https://www.facebook.com/joshua.profile");
+  assert.equal(payload.message.instagramUrl, "https://www.instagram.com/joshua.profile/");
   assert.equal(payload.message.content, "Wishing you happiness and success in 2027!");
   assert.equal(payload.message.category, "new-beginnings");
   assert.equal(payload.message.appearance, "champagne");
@@ -181,6 +183,7 @@ test("POST creates a signed message, stores it in Redis, and returns only public
   assert.equal(storedMessage.isSaved, false);
   assert.equal(storedMessage.senderName, "Joshua");
   assert.equal(storedMessage.facebookUrl, "https://www.facebook.com/joshua.profile");
+  assert.equal(storedMessage.instagramUrl, "https://www.instagram.com/joshua.profile/");
   assert.equal(storedMessage.consent, true);
   assert.equal(JSON.stringify(storedMessage).includes(OWNER_KEY), false);
 
@@ -242,6 +245,12 @@ test("POST rejects invalid message payloads with field details before touching R
     [{ ...validMessageBody(), facebookUrl: "https://facebook.com.evil.example/joshua" }, "facebookUrl"],
     [{ ...validMessageBody(), facebookUrl: "javascript:alert(1)" }, "facebookUrl"],
     [{ ...validMessageBody(), facebookUrl: "https://www.facebook.com/groups/nope" }, "facebookUrl"],
+    [{ ...validMessageBody(), instagramUrl: "" }, "instagramUrl"],
+    [{ ...validMessageBody(), instagramUrl: "http://instagram.com/joshua" }, "instagramUrl"],
+    [{ ...validMessageBody(), instagramUrl: "https://instagram.com.evil.example/joshua" }, "instagramUrl"],
+    [{ ...validMessageBody(), instagramUrl: "javascript:alert(1)" }, "instagramUrl"],
+    [{ ...validMessageBody(), instagramUrl: "https://www.instagram.com/p/nope/" }, "instagramUrl"],
+    [{ ...validMessageBody(), instagramUrl: "https://www.instagram.com/direct/" }, "instagramUrl"],
     [{ ...validMessageBody(), content: "   " }, "content"],
     [{ ...validMessageBody(), content: "\u200B\u2060\uFEFF" }, "content"],
     [{ ...validMessageBody(), content: "x".repeat(601) }, "content"],
@@ -523,6 +532,7 @@ test("GET returns all messages and owner statuses only to a valid owner key", as
   assert.deepEqual(ownerPayload.messages.map((entry) => entry.senderName), ["Newer", "Older"]);
   assert.equal(ownerPayload.messages[0].content, "A newer private wish");
   assert.equal(ownerPayload.messages[0].facebookUrl, "https://www.facebook.com/joshua.profile");
+  assert.equal(ownerPayload.messages[0].instagramUrl, "https://www.instagram.com/joshua.profile/");
   assert.equal(ownerPayload.messages[0].isRead, false);
   assert.equal(ownerPayload.messages[0].isSaved, false);
   assert.equal("consent" in ownerPayload.messages[0], false);
@@ -550,6 +560,7 @@ test("GET enforces owner-only privacy on the server and never leaks content", as
     validMessageBody({
       senderName: "Private",
       facebookUrl: "https://www.facebook.com/private.profile",
+      instagramUrl: "https://www.instagram.com/private.profile/",
       content: "SECRET_PRIVATE_WISH",
     }),
     {
@@ -573,6 +584,7 @@ test("GET enforces owner-only privacy on the server and never leaks content", as
   assert.equal(publicAttempt.body.includes("Private"), false);
   assert.equal(publicAttempt.body.includes("private.profile"), false);
   assert.equal(publicAttempt.body.includes("facebook.com"), false);
+  assert.equal(publicAttempt.body.includes("instagram.com"), false);
   assert.equal(redis.calls.some((call) => call.body[0] === "HGETALL" && call.body[1] === bottleMessagesKey(BOTTLE_ID)), false);
 
   const invalidBottle = await invoke(
@@ -626,6 +638,7 @@ test("GET keeps older stored messages compatible without a Facebook profile link
   const ownerMessage = JSON.parse(owner.body).messages[0];
   assert.equal(ownerMessage.id, legacyId);
   assert.equal(ownerMessage.facebookUrl, "");
+  assert.equal(ownerMessage.instagramUrl, "");
   assert.equal("consent" in ownerMessage, false);
 
   const publicRes = await invoke(
@@ -637,6 +650,7 @@ test("GET keeps older stored messages compatible without a Facebook profile link
   const publicMessage = JSON.parse(publicRes.body).messages[0];
   assert.equal(publicMessage.id, legacyId);
   assert.equal(publicMessage.facebookUrl, "");
+  assert.equal(publicMessage.instagramUrl, "");
   assert.equal("isRead" in publicMessage, false);
   assert.equal("consent" in publicMessage, false);
 });
@@ -675,6 +689,7 @@ test("GET exposes public messages on link-access bottles without owner status fi
       id: created.id,
       senderName: "Public Friend",
       facebookUrl: "https://www.facebook.com/joshua.profile",
+      instagramUrl: "https://www.instagram.com/joshua.profile/",
       content: "A wish for everyone with the link.",
       category: "new-beginnings",
       appearance: "champagne",

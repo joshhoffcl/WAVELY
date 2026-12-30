@@ -16,7 +16,10 @@ import {
   isValidBottleId,
   isValidMessageId,
   normalizeFacebookProfileUrl,
+  normalizeInstagramProfileUrl,
   sanitizePlainText,
+  validateFacebookProfileUrl,
+  validateInstagramProfileUrl,
   validateBottleCreate,
   validateBottleId,
   validateBottleUpdate,
@@ -274,12 +277,14 @@ test("message schema exposes the exact Phase 2 categories and note appearances",
   assert.equal(LIMITS.messageContent, 600);
   assert.equal(LIMITS.senderName, 40);
   assert.equal(LIMITS.facebookUrl, 2048);
+  assert.equal(LIMITS.instagramUrl, 2048);
 });
 
 function validMessageInput(overrides = {}) {
   return {
     senderName: "  Joshua  ",
     facebookUrl: "  https://www.facebook.com/joshua.profile  ",
+    instagramUrl: "  https://www.instagram.com/joshua.profile/  ",
     content: "  Wishing you happiness and success in 2027!  ",
     category: "new-beginnings",
     appearance: "classic",
@@ -301,6 +306,7 @@ test("validateMessageInput returns sanitized plain text with category and appear
   assert.deepEqual(result, {
     senderName: "Sam",
     facebookUrl: "https://www.facebook.com/joshua.profile",
+    instagramUrl: "https://www.instagram.com/joshua.profile/",
     content: "May the new year bring you quiet joy.\n\nAnd good coffee.",
     category: "dreams-wishes",
     appearance: "starlight",
@@ -314,8 +320,6 @@ test("validateMessageInput accepts only safe HTTPS Facebook profile URLs on the 
     ["https://www.facebook.com/your.profile", "https://www.facebook.com/your.profile"],
     ["https://m.facebook.com/jane.doe/", "https://m.facebook.com/jane.doe/"],
     ["https://web.facebook.com/jane.doe?mibextid=abc", "https://web.facebook.com/jane.doe"],
-    ["https://fb.com/jane.doe", "https://fb.com/jane.doe"],
-    ["https://www.fb.com/jane.doe", "https://www.fb.com/jane.doe"],
     [
       "https://www.facebook.com/profile.php?id=100012345678901",
       "https://www.facebook.com/profile.php?id=100012345678901",
@@ -324,11 +328,20 @@ test("validateMessageInput accepts only safe HTTPS Facebook profile URLs on the 
       "https://m.facebook.com/profile.php?id=12345&mibextid=abc#fragment",
       "https://m.facebook.com/profile.php?id=12345",
     ],
+    [
+      "https://www.facebook.com/people/person-name/123456789",
+      "https://www.facebook.com/people/person-name/123456789",
+    ],
+    [
+      "https://www.facebook.com/people/Person-Name/123456789/",
+      "https://www.facebook.com/people/Person-Name/123456789/",
+    ],
     ["  HTTPS://WWW.FACEBOOK.COM/Jane.Doe  ", "https://www.facebook.com/Jane.Doe"],
   ];
 
   for (const [input, expected] of valid) {
     assert.equal(normalizeFacebookProfileUrl(input), expected, input);
+    assert.equal(validateFacebookProfileUrl(input).valid, true, input);
     assert.equal(
       validateMessageInput(validMessageInput({ facebookUrl: input })).facebookUrl,
       expected,
@@ -336,37 +349,8 @@ test("validateMessageInput accepts only safe HTTPS Facebook profile URLs on the 
     );
   }
 
-  const invalid = [
-    undefined,
-    null,
-    "",
-    "   ",
-    "http://facebook.com/jane.doe",
-    "https://facebook.com.evil.example/jane.doe",
-    "https://evil.example/facebook.com/jane.doe",
-    "https://facebook.com@evil.example/jane.doe",
-    "https://evil.example@facebook.com/jane.doe",
-    "https://facebook.com:8443/jane.doe",
-    "https://facebook.com./jane.doe",
-    "https://www.facebook.com\\@evil.example/jane.doe",
-    "javascript:alert(1)",
-    "data:text/html,<script>alert(1)</script>",
-    "not a url",
-    "https://facebook.com/",
-    "https://facebook.com/groups/some-group",
-    "https://facebook.com/jane.doe/posts/123",
-    "https://facebook.com/jane%2Fdoe",
-    "https://facebook.com/jane doe",
-    "https://facebook.com/profile.php",
-    "https://facebook.com/profile.php?id=",
-    "https://facebook.com/profile.php?id=abc",
-    "https://facebook.com/profile.php?id=123&id=456",
-    "https://facebook.com/" + "a".repeat(2030),
-    12345,
-    {},
-  ];
-
-  for (const facebookUrl of invalid) {
+  const missing = [undefined, "", "   "];
+  for (const facebookUrl of missing) {
     const input = validMessageInput();
     if (facebookUrl === undefined) {
       delete input.facebookUrl;
@@ -379,11 +363,185 @@ test("validateMessageInput accepts only safe HTTPS Facebook profile URLs on the 
         assert.ok(validationFields(error).includes("facebookUrl"), JSON.stringify(facebookUrl));
         assert.equal(
           error.errors.find((entry) => entry.field === "facebookUrl")?.message,
+          "Please enter your Facebook profile link.",
+        );
+        return true;
+      },
+      JSON.stringify(facebookUrl),
+    );
+  }
+
+  const nonProfile = [
+    "https://facebook.com/groups/some-group",
+    "https://facebook.com/jane.doe/posts/123",
+    "https://www.facebook.com/reel/example/",
+    "https://www.facebook.com/share/p/example/",
+    "https://www.facebook.com/watch/",
+    "https://www.facebook.com/marketplace/",
+    "https://www.facebook.com/pages/example/",
+  ];
+  for (const facebookUrl of nonProfile) {
+    assert.throws(
+      () => validateMessageInput(validMessageInput({ facebookUrl })),
+      (error) => {
+        assert.ok(validationFields(error).includes("facebookUrl"), facebookUrl);
+        assert.equal(
+          error.errors.find((entry) => entry.field === "facebookUrl")?.message,
+          "Please enter your personal profile link, not a post or video link.",
+        );
+        return true;
+      },
+      facebookUrl,
+    );
+  }
+
+  const invalid = [
+    null,
+    "http://facebook.com/jane.doe",
+    "https://facebook.com.evil.example/jane.doe",
+    "https://evil.example/facebook.com/jane.doe",
+    "https://facebook.com@evil.example/jane.doe",
+    "https://evil.example@facebook.com/jane.doe",
+    "https://facebook.com:8443/jane.doe",
+    "https://facebook.com./jane.doe",
+    "https://www.facebook.com\\@evil.example/jane.doe",
+    "https://fb.com/jane.doe",
+    "https://www.fb.com/jane.doe",
+    "javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "not a url",
+    "https://facebook.com/",
+    "https://facebook.com/jane%2Fdoe",
+    "https://facebook.com/jane doe",
+    "https://facebook.com/profile.php",
+    "https://facebook.com/profile.php?id=",
+    "https://facebook.com/profile.php?id=abc",
+    "https://facebook.com/profile.php?id=123&id=456",
+    "https://facebook.com/people/person-name/abc",
+    "https://facebook.com/" + "a".repeat(2030),
+    12345,
+    {},
+  ];
+
+  for (const facebookUrl of invalid) {
+    assert.throws(
+      () => validateMessageInput(validMessageInput({ facebookUrl })),
+      (error) => {
+        assert.ok(validationFields(error).includes("facebookUrl"), JSON.stringify(facebookUrl));
+        assert.equal(
+          error.errors.find((entry) => entry.field === "facebookUrl")?.message,
           "Please provide a valid Facebook profile URL.",
         );
         return true;
       },
       JSON.stringify(facebookUrl),
+    );
+  }
+});
+
+test("validateMessageInput accepts only safe HTTPS Instagram profile URLs on the allowlist", () => {
+  const valid = [
+    ["https://www.instagram.com/username/", "https://www.instagram.com/username/"],
+    ["https://instagram.com/username", "https://instagram.com/username"],
+    ["https://m.instagram.com/username/", "https://m.instagram.com/username/"],
+    ["https://www.instagram.com/your.username/?igsh=abc", "https://www.instagram.com/your.username/"],
+    ["  HTTPS://WWW.INSTAGRAM.COM/Jane_Doe  ", "https://www.instagram.com/Jane_Doe"],
+  ];
+
+  for (const [input, expected] of valid) {
+    assert.equal(normalizeInstagramProfileUrl(input), expected, input);
+    assert.equal(validateInstagramProfileUrl(input).valid, true, input);
+    assert.equal(
+      validateMessageInput(validMessageInput({ instagramUrl: input })).instagramUrl,
+      expected,
+      input,
+    );
+  }
+
+  const missing = [undefined, "", "   "];
+  for (const instagramUrl of missing) {
+    const input = validMessageInput();
+    if (instagramUrl === undefined) {
+      delete input.instagramUrl;
+    } else {
+      input.instagramUrl = instagramUrl;
+    }
+    assert.throws(
+      () => validateMessageInput(input),
+      (error) => {
+        assert.ok(validationFields(error).includes("instagramUrl"), JSON.stringify(instagramUrl));
+        assert.equal(
+          error.errors.find((entry) => entry.field === "instagramUrl")?.message,
+          "Please enter your Instagram profile link.",
+        );
+        return true;
+      },
+      JSON.stringify(instagramUrl),
+    );
+  }
+
+  const nonProfile = [
+    "https://www.instagram.com/p/example/",
+    "https://www.instagram.com/reel/example/",
+    "https://www.instagram.com/stories/username/123456/",
+    "https://www.instagram.com/explore/",
+    "https://www.instagram.com/direct/",
+    "https://www.instagram.com/hashtag/example/",
+    "https://www.instagram.com/locations/example/",
+    "https://www.instagram.com/share/example/",
+  ];
+  for (const instagramUrl of nonProfile) {
+    assert.throws(
+      () => validateMessageInput(validMessageInput({ instagramUrl })),
+      (error) => {
+        assert.ok(validationFields(error).includes("instagramUrl"), instagramUrl);
+        assert.equal(
+          error.errors.find((entry) => entry.field === "instagramUrl")?.message,
+          "Please enter your personal profile link, not a post or video link.",
+        );
+        return true;
+      },
+      instagramUrl,
+    );
+  }
+
+  const invalid = [
+    null,
+    "http://www.instagram.com/username",
+    "https://www.instagram.com.evil.example/username/",
+    "https://evil.example/instagram.com/username",
+    "https://instagram.com@evil.example/username",
+    "https://evil.example@instagram.com/username",
+    "https://instagram.com:8443/username",
+    "https://instagram.com./username",
+    "https://www.instagram.com\\@evil.example/username",
+    "https://fb.com/username",
+    "javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "not a url",
+    "https://www.instagram.com/",
+    "https://www.instagram.com/username/extra",
+    "https://www.instagram.com/user%2Fname",
+    "https://www.instagram.com/username name",
+    "https://www.instagram.com/.username",
+    "https://www.instagram.com/username.",
+    "https://www.instagram.com/" + "a".repeat(2030),
+    12345,
+    {},
+  ];
+
+  for (const instagramUrl of invalid) {
+    assert.throws(
+      () => validateMessageInput(validMessageInput({ instagramUrl })),
+      (error) => {
+        assert.ok(validationFields(error).includes("instagramUrl"), JSON.stringify(instagramUrl));
+        assert.equal(
+          error.errors.find((entry) => entry.field === "instagramUrl")?.message,
+          "Please provide a valid Instagram profile URL.",
+        );
+        return true;
+      },
+      JSON.stringify(instagramUrl),
     );
   }
 });
@@ -402,7 +560,7 @@ test("validateMessageInput requires explicit consent and exact friendly field me
         assert.ok(validationFields(error).includes("consent"), JSON.stringify(consent));
         assert.equal(
           error.errors.find((entry) => entry.field === "consent")?.message,
-          "Please confirm that you understand how your information and message will be shared.",
+          "Please acknowledge the privacy notice.",
         );
         return true;
       },

@@ -26,7 +26,9 @@ import {
   getMessageCategoryName,
   getMessageStats,
   isValidFacebookProfileUrl,
+  isValidInstagramProfileUrl,
   normalizeFacebookProfileUrl,
+  normalizeInstagramProfileUrl,
   normalizeMessageFromApi,
   normalizeMessagesFromApi,
 } from "./message-model.js";
@@ -106,23 +108,34 @@ function keyIcon() {
 }
 
 const FACEBOOK_PROFILE_FALLBACK = "Facebook profile not provided.";
+const INSTAGRAM_PROFILE_FALLBACK = "Instagram profile not provided.";
 
-function renderFacebookProfileLink(
+function renderProfileLink(
   message,
-  { className = "wish-card__facebook", compact = true } = {},
+  platform,
+  { className = platform === "instagram" ? "wish-card__instagram" : "wish-card__facebook", compact = true } = {},
 ) {
-  const url =
-    message && isValidFacebookProfileUrl(message.facebookUrl)
-      ? normalizeFacebookProfileUrl(message.facebookUrl)
-      : "";
+  const isInstagram = platform === "instagram";
+  const rawUrl = isInstagram ? message?.instagramUrl : message?.facebookUrl;
+  const isValid = isInstagram ? isValidInstagramProfileUrl : isValidFacebookProfileUrl;
+  const normalize = isInstagram ? normalizeInstagramProfileUrl : normalizeFacebookProfileUrl;
+  const url = message && isValid(rawUrl) ? normalize(rawUrl) : "";
+  const fallback = isInstagram ? INSTAGRAM_PROFILE_FALLBACK : FACEBOOK_PROFILE_FALLBACK;
   if (!url) {
-    return `<span class="${escapeHtml(className)} ${escapeHtml(className)}--missing">${FACEBOOK_PROFILE_FALLBACK}</span>`;
+    return `<span class="${escapeHtml(className)} ${escapeHtml(className)}--missing">${fallback}</span>`;
   }
   const sender = message?.senderName || "sender";
-  const label = compact
-    ? "Facebook profile"
-    : `Open ${sender}'s Facebook profile in a new tab`;
-  return `<a class="${escapeHtml(className)}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(label)}">${iconMarkup("external-link")}<span>Facebook profile</span></a>`;
+  const network = isInstagram ? "Instagram" : "Facebook";
+  const label = compact ? `${network} profile` : `Open ${sender}'s ${network} profile in a new tab`;
+  return `<a class="${escapeHtml(className)}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(label)}">${iconMarkup("external-link")}<span>${network} Profile</span></a>`;
+}
+
+function renderFacebookProfileLink(message, options = {}) {
+  return renderProfileLink(message, "facebook", options);
+}
+
+function renderInstagramProfileLink(message, options = {}) {
+  return renderProfileLink(message, "instagram", options);
 }
 
 function setRealState(container, value) {
@@ -1474,6 +1487,7 @@ function renderOwnerMessageCard(message) {
           <p class="wish-card__name">${escapeHtml(message.senderName)}</p>
           <p class="wish-card__date">${escapeHtml(formatDate(message.createdAt))}</p>
           <p class="wish-card__facebook-row">${renderFacebookProfileLink(message)}</p>
+          <p class="wish-card__instagram-row">${renderInstagramProfileLink(message)}</p>
         </div>
       </div>
       <span class="wish-card__status">${unread ? "New" : "Opened"}</span>
@@ -1789,6 +1803,7 @@ function openMessageViewer(messageId, { readOnly = false } = {}) {
   const content = document.getElementById("message-content");
   const sender = document.getElementById("message-sender");
   const facebook = document.getElementById("message-facebook");
+  const instagram = document.getElementById("message-instagram");
   const date = document.getElementById("message-date");
   const styleLabel = document.getElementById("message-style-label");
   const readToggle = document.getElementById("message-read-toggle-button");
@@ -1815,6 +1830,12 @@ function openMessageViewer(messageId, { readOnly = false } = {}) {
   if (facebook) {
     facebook.innerHTML = renderFacebookProfileLink(message, {
       className: "message-letter__facebook",
+      compact: false,
+    });
+  }
+  if (instagram) {
+    instagram.innerHTML = renderInstagramProfileLink(message, {
+      className: "message-letter__instagram",
       compact: false,
     });
   }
@@ -2187,6 +2208,7 @@ function renderPublicMessageCard(message) {
           <p class="wish-card__name">${escapeHtml(message.senderName)}</p>
           <p class="wish-card__date">${escapeHtml(formatDate(message.createdAt))}</p>
           <p class="wish-card__facebook-row">${renderFacebookProfileLink(message)}</p>
+          <p class="wish-card__instagram-row">${renderInstagramProfileLink(message)}</p>
         </div>
       </div>
     </div>
@@ -2264,8 +2286,8 @@ function renderVisitorView(container, { preview = false } = {}) {
     ? "New wishes are temporarily paused. Please come back later."
     : "Leave a message, share a little kindness, or send your New Year wishes.";
   const privacyCopy = linkAccess
-    ? `Anyone who has your bottle link can read its messages. Your name, Facebook profile link, and message will be visible to ${bottle.ownerName} and anyone with the link.`
-    : `Only ${bottle.ownerName} can read the wishes inside. Your name, Facebook profile link, and message will be shared only with ${bottle.ownerName}.`;
+    ? `Anyone who has your bottle link can read its messages. Your name, Facebook profile link, Instagram profile link, and message will be visible to ${bottle.ownerName} and anyone with the link.`
+    : `Only ${bottle.ownerName} can read the wishes inside. Your name, Facebook profile link, Instagram profile link, and message will be shared only with ${bottle.ownerName}.`;
   const stageNotes = linkAccess && loaded ? messageNotes(state.messages) : [];
 
   container.innerHTML = `<div class="container app-container" data-visitor-view>
@@ -2290,7 +2312,7 @@ function renderVisitorView(container, { preview = false } = {}) {
 
         <div class="visitor-actions">
           <button class="button button--primary" type="button" id="visitor-leave-wish"${paused ? ' disabled aria-disabled="true"' : ""}>${paused ? "Wishes Paused" : `Leave a Wish ${arrowIcon()}`}</button>
-          <span class="visitor-actions__note">${paused ? "New wishes are temporarily paused. Please come back later." : "No account needed. Add your name, Facebook link, and a wish."}</span>
+          <span class="visitor-actions__note">${paused ? "New wishes are temporarily paused. Please come back later." : "No account needed. Add your name, Facebook and Instagram links, and a wish."}</span>
         </div>
 
         ${preview ? "" : `<div class="visitor-owner-access">

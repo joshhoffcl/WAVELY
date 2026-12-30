@@ -350,7 +350,15 @@ export function loadSampleMessages() {
   emit();
 }
 
-export function addMessage({ senderName, facebookUrl, content, category, noteStyle, consent }) {
+export function addMessage({
+  senderName,
+  facebookUrl,
+  instagramUrl,
+  content,
+  category,
+  noteStyle,
+  consent,
+}) {
   if (!state.hasBottle) {
     return null;
   }
@@ -359,6 +367,7 @@ export function addMessage({ senderName, facebookUrl, content, category, noteSty
     id: `wish-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     senderName: String(senderName ?? "").trim(),
     facebookUrl: typeof facebookUrl === "string" ? facebookUrl.trim() : "",
+    instagramUrl: typeof instagramUrl === "string" ? instagramUrl.trim() : "",
     content: String(content ?? "").trim(),
     category: category || CATEGORIES[0].id,
     noteStyle: noteStyle || NOTE_STYLES[0].id,

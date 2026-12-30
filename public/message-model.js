@@ -8,6 +8,7 @@ import {
 export const MESSAGE_LIMITS = Object.freeze({
   senderName: 40,
   facebookUrl: 2048,
+  instagramUrl: 2048,
   content: 600,
 });
 
@@ -16,8 +17,12 @@ export const FACEBOOK_PROFILE_HOSTNAMES = Object.freeze([
   "www.facebook.com",
   "m.facebook.com",
   "web.facebook.com",
-  "fb.com",
-  "www.fb.com",
+]);
+
+export const INSTAGRAM_PROFILE_HOSTNAMES = Object.freeze([
+  "instagram.com",
+  "www.instagram.com",
+  "m.instagram.com",
 ]);
 
 const FACEBOOK_RESERVED_PATHS = new Set([
@@ -27,8 +32,11 @@ const FACEBOOK_RESERVED_PATHS = new Set([
   "bookmarks",
   "business",
   "careers",
+  "community",
   "developers",
+  "donate",
   "events",
+  "fb",
   "friends",
   "fundraisers",
   "games",
@@ -38,9 +46,12 @@ const FACEBOOK_RESERVED_PATHS = new Set([
   "help",
   "home.php",
   "jobs",
+  "legal",
   "live",
   "login",
+  "login.php",
   "marketplace",
+  "media",
   "memories",
   "messages",
   "mom",
@@ -48,28 +59,143 @@ const FACEBOOK_RESERVED_PATHS = new Set([
   "notifications",
   "offers",
   "pages",
+  "people",
+  "permalink",
   "permalink.php",
   "photo",
   "photo.php",
   "photos",
   "places",
   "policies",
+  "posts",
   "privacy",
   "profile.php",
+  "public",
+  "recover",
+  "register",
+  "reel",
+  "reels",
+  "r.php",
+  "saved",
+  "search",
+  "security",
+  "settings",
+  "share",
+  "sharer",
+  "signup",
+  "stories",
+  "story",
+  "story.php",
+  "terms",
+  "transparency",
+  "video",
+  "videos",
+  "voting",
+  "watch",
+  "weather",
+]);
+
+const FACEBOOK_CONTENT_SEGMENTS = new Set([
+  "about",
+  "ads",
+  "events",
+  "followers",
+  "following",
+  "friends",
+  "groups",
+  "insights",
+  "lists",
+  "live",
+  "marketplace",
+  "mentions",
+  "messages",
+  "notes",
+  "permalink",
+  "photo",
+  "photos",
+  "places",
+  "post",
+  "posts",
+  "reel",
+  "reels",
+  "reviews",
+  "saved",
+  "share",
+  "stories",
+  "story",
+  "tagged",
+  "video",
+  "videos",
+  "watch",
+]);
+
+const INSTAGRAM_RESERVED_PATHS = new Set([
+  "about",
+  "accounts",
+  "activity",
+  "api",
+  "ar",
+  "audio",
+  "business",
+  "challenge",
+  "contact",
+  "creator",
+  "developer",
+  "direct",
+  "directory",
+  "download",
+  "edit",
+  "effects",
+  "email",
+  "emails",
+  "explore",
+  "graphql",
+  "help",
+  "invites",
+  "jobs",
+  "legal",
+  "locations",
+  "login",
+  "mobile",
+  "music",
+  "notifications",
+  "oauth",
+  "p",
+  "press",
+  "privacy",
   "reel",
   "reels",
   "saved",
   "search",
+  "security",
+  "session",
   "settings",
   "share",
-  "sharer",
+  "signup",
+  "sms",
   "stories",
-  "story.php",
+  "tags",
   "terms",
-  "video",
-  "videos",
-  "watch",
-  "weather",
+  "threads",
+  "tv",
+  "web",
+  "your_activity",
+]);
+
+const INSTAGRAM_CONTENT_SEGMENTS = new Set([
+  "accounts",
+  "direct",
+  "explore",
+  "hashtag",
+  "locations",
+  "p",
+  "reel",
+  "reels",
+  "saved",
+  "share",
+  "stories",
+  "tagged",
+  "tv",
 ]);
 
 export const MESSAGE_CATEGORIES = Object.freeze(CATEGORIES.map((category) => category.id));
@@ -157,66 +283,204 @@ export function sanitizeMessageContent(value) {
   return sanitizeMessageText(value, { multiline: true });
 }
 
-export function normalizeFacebookProfileUrl(value) {
+function parseProfileUrl(value, hostnames, maxLength) {
+  if (value === undefined) {
+    return { status: "missing", url: "" };
+  }
   if (typeof value !== "string") {
-    return "";
+    return { status: "invalid", url: "" };
   }
 
   const trimmed = value.trim();
-  if (!trimmed || [...trimmed].length > MESSAGE_LIMITS.facebookUrl) {
-    return "";
+  if (!trimmed) {
+    return { status: "missing", url: "" };
+  }
+  if ([...trimmed].length > maxLength) {
+    return { status: "invalid", url: "" };
   }
   if (/[\s\u0000-\u001F\u007F\\]/.test(trimmed)) {
-    return "";
+    return { status: "invalid", url: "" };
   }
   if (!/^https:\/\//i.test(trimmed)) {
-    return "";
+    return { status: "invalid", url: "" };
   }
 
   let url;
   try {
     url = new URL(trimmed);
   } catch {
-    return "";
+    return { status: "invalid", url: "" };
   }
 
   if (url.protocol !== "https:" || url.username || url.password || url.port) {
-    return "";
+    return { status: "invalid", url: "" };
   }
 
   const hostname = url.hostname.toLowerCase();
-  if (!FACEBOOK_PROFILE_HOSTNAMES.includes(hostname)) {
-    return "";
+  if (!hostnames.includes(hostname)) {
+    return { status: "invalid", url: "" };
   }
 
-  if (url.pathname === "/profile.php") {
+  return { status: "ok", url, hostname };
+}
+
+function analyzeFacebookProfileUrl(value) {
+  const parsed = parseProfileUrl(value, FACEBOOK_PROFILE_HOSTNAMES, MESSAGE_LIMITS.facebookUrl);
+  if (parsed.status !== "ok") {
+    return { status: parsed.status, url: "" };
+  }
+
+  const { url, hostname } = parsed;
+  const path = url.pathname;
+
+  if (path === "/profile.php") {
     const ids = url.searchParams.getAll("id");
     if (ids.length !== 1 || !/^\d{1,30}$/.test(ids[0])) {
-      return "";
+      return { status: "invalid", url: "" };
     }
-    return `https://${hostname}/profile.php?id=${ids[0]}`;
+    return { status: "valid", url: `https://${hostname}/profile.php?id=${ids[0]}` };
   }
 
-  const match = /^\/([A-Za-z0-9._-]{1,64})\/?$/.exec(url.pathname);
-  if (!match) {
-    return "";
-  }
-  const username = match[1];
-  if (
-    username === "." ||
-    username === ".." ||
-    !/[A-Za-z0-9]/.test(username) ||
-    FACEBOOK_RESERVED_PATHS.has(username.toLowerCase())
-  ) {
-    return "";
+  if (path.startsWith("/people/")) {
+    const match = /^\/people\/([A-Za-z0-9._-]{1,100})\/(\d{1,30})\/?$/.exec(path);
+    if (!match) {
+      return { status: "invalid", url: "" };
+    }
+    const slug = match[1];
+    if (slug === "." || slug === ".." || !/[A-Za-z0-9]/.test(slug)) {
+      return { status: "invalid", url: "" };
+    }
+    const trailing = path.endsWith("/") ? "/" : "";
+    return {
+      status: "valid",
+      url: `https://${hostname}/people/${slug}/${match[2]}${trailing}`,
+    };
   }
 
-  const trailing = url.pathname.endsWith("/") ? "/" : "";
-  return `https://${hostname}/${username}${trailing}`;
+  const singleMatch = /^\/([A-Za-z0-9._-]{1,64})\/?$/.exec(path);
+  if (singleMatch) {
+    const username = singleMatch[1];
+    if (username === "." || username === ".." || !/[A-Za-z0-9]/.test(username)) {
+      return { status: "invalid", url: "" };
+    }
+    if (FACEBOOK_RESERVED_PATHS.has(username.toLowerCase())) {
+      return { status: "non_profile", url: "" };
+    }
+    const trailing = path.endsWith("/") ? "/" : "";
+    return { status: "valid", url: `https://${hostname}/${username}${trailing}` };
+  }
+
+  const segments = path.split("/").filter(Boolean);
+  if (segments.length > 0) {
+    const first = segments[0].toLowerCase();
+    if (
+      FACEBOOK_RESERVED_PATHS.has(first) ||
+      FACEBOOK_CONTENT_SEGMENTS.has(first) ||
+      (segments.length > 1 && FACEBOOK_CONTENT_SEGMENTS.has(segments[1].toLowerCase()))
+    ) {
+      return { status: "non_profile", url: "" };
+    }
+  }
+
+  return { status: "invalid", url: "" };
+}
+
+function analyzeInstagramProfileUrl(value) {
+  const parsed = parseProfileUrl(value, INSTAGRAM_PROFILE_HOSTNAMES, MESSAGE_LIMITS.instagramUrl);
+  if (parsed.status !== "ok") {
+    return { status: parsed.status, url: "" };
+  }
+
+  const { url, hostname } = parsed;
+  const path = url.pathname;
+  const singleMatch = /^\/([A-Za-z0-9._]{1,30})\/?$/.exec(path);
+
+  if (singleMatch) {
+    const username = singleMatch[1];
+    if (
+      username === "." ||
+      username === ".." ||
+      !/[A-Za-z0-9]/.test(username) ||
+      username.startsWith(".") ||
+      username.endsWith(".") ||
+      username.includes("..")
+    ) {
+      return { status: "invalid", url: "" };
+    }
+    if (INSTAGRAM_RESERVED_PATHS.has(username.toLowerCase())) {
+      return { status: "non_profile", url: "" };
+    }
+    const trailing = path.endsWith("/") ? "/" : "";
+    return { status: "valid", url: `https://${hostname}/${username}${trailing}` };
+  }
+
+  const segments = path.split("/").filter(Boolean);
+  if (segments.length > 0) {
+    const first = segments[0].toLowerCase();
+    if (
+      INSTAGRAM_RESERVED_PATHS.has(first) ||
+      INSTAGRAM_CONTENT_SEGMENTS.has(first) ||
+      (segments.length > 1 && INSTAGRAM_CONTENT_SEGMENTS.has(segments[1].toLowerCase()))
+    ) {
+      return { status: "non_profile", url: "" };
+    }
+  }
+
+  return { status: "invalid", url: "" };
+}
+
+export function validateFacebookProfileUrl(value) {
+  const result = analyzeFacebookProfileUrl(value);
+  return {
+    valid: result.status === "valid",
+    normalized: result.status === "valid" ? result.url : "",
+    reason: result.status === "valid" ? "" : result.status,
+  };
+}
+
+export function normalizeFacebookProfileUrl(value) {
+  const result = validateFacebookProfileUrl(value);
+  return result.valid ? result.normalized : "";
 }
 
 export function isValidFacebookProfileUrl(value) {
-  return Boolean(normalizeFacebookProfileUrl(value));
+  return validateFacebookProfileUrl(value).valid;
+}
+
+export function validateInstagramProfileUrl(value) {
+  const result = analyzeInstagramProfileUrl(value);
+  return {
+    valid: result.status === "valid",
+    normalized: result.status === "valid" ? result.url : "",
+    reason: result.status === "valid" ? "" : result.status,
+  };
+}
+
+export function normalizeInstagramProfileUrl(value) {
+  const result = validateInstagramProfileUrl(value);
+  return result.valid ? result.normalized : "";
+}
+
+export function isValidInstagramProfileUrl(value) {
+  return validateInstagramProfileUrl(value).valid;
+}
+
+const PROFILE_ERROR_MESSAGES = Object.freeze({
+  facebook: Object.freeze({
+    missing: "Please enter your Facebook profile link.",
+    invalid: "Please provide a valid Facebook profile URL.",
+    non_profile: "Please enter your personal profile link, not a post or video link.",
+  }),
+  instagram: Object.freeze({
+    missing: "Please enter your Instagram profile link.",
+    invalid: "Please provide a valid Instagram profile URL.",
+    non_profile: "Please enter your personal profile link, not a post or video link.",
+  }),
+});
+
+function profileErrorMessage(platform, reason) {
+  const messages = PROFILE_ERROR_MESSAGES[platform];
+  return messages[reason] ?? messages.invalid;
 }
 
 function visibleText(value) {
@@ -284,8 +548,14 @@ export function validateMessageDraft(draft) {
     errors.senderName = "Please use a name other than Anonymous.";
   }
 
-  if (!normalizeFacebookProfileUrl(source.facebookUrl)) {
-    errors.facebookUrl = "Please provide a valid Facebook profile URL.";
+  const facebook = validateFacebookProfileUrl(source.facebookUrl);
+  if (!facebook.valid) {
+    errors.facebookUrl = profileErrorMessage("facebook", facebook.reason);
+  }
+
+  const instagram = validateInstagramProfileUrl(source.instagramUrl);
+  if (!instagram.valid) {
+    errors.instagramUrl = profileErrorMessage("instagram", instagram.reason);
   }
 
   const content = sanitizeMessageContent(source.content);
@@ -305,8 +575,7 @@ export function validateMessageDraft(draft) {
   }
 
   if (source.consent !== true) {
-    errors.consent =
-      "Please confirm that you understand how your information and message will be shared.";
+    errors.consent = "Please acknowledge the privacy notice.";
   }
 
   return errors;
@@ -317,6 +586,7 @@ export function buildMessagePayload(draft) {
   return {
     senderName: sanitizeSenderName(source.senderName),
     facebookUrl: normalizeFacebookProfileUrl(source.facebookUrl) || "",
+    instagramUrl: normalizeInstagramProfileUrl(source.instagramUrl) || "",
     content: sanitizeMessageContent(source.content),
     category: normalizeMessageCategory(source.category) || MESSAGE_CATEGORIES[0],
     appearance:
@@ -335,6 +605,7 @@ export function normalizeMessageFromApi(apiMessage) {
     id: apiMessage.id,
     senderName: typeof apiMessage.senderName === "string" ? apiMessage.senderName : "",
     facebookUrl: normalizeFacebookProfileUrl(apiMessage.facebookUrl) || "",
+    instagramUrl: normalizeInstagramProfileUrl(apiMessage.instagramUrl) || "",
     content: typeof apiMessage.content === "string" ? apiMessage.content : "",
     category: normalizeMessageCategory(apiMessage.category) || MESSAGE_CATEGORIES[0],
     appearance: normalizeMessageAppearance(apiMessage.appearance) || MESSAGE_APPEARANCES[0],

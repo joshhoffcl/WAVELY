@@ -910,6 +910,7 @@ test("Phase 5 owner editing preserves protected data and enforces privacy, pause
         body: JSON.stringify({
           senderName: "Maya",
           facebookUrl: "https://www.facebook.com/maya.profile",
+          instagramUrl: "https://www.instagram.com/maya.profile/",
           content,
           category: "new-beginnings",
           appearance: "classic",
@@ -1021,6 +1022,7 @@ test("Phase 5 owner editing preserves protected data and enforces privacy, pause
   assert.equal(publicPayload.messages[0].id, message.id);
   assert.equal(publicPayload.messages[0].content, "A wish to keep.");
   assert.equal(publicPayload.messages[0].facebookUrl, "https://www.facebook.com/maya.profile");
+  assert.equal(publicPayload.messages[0].instagramUrl, "https://www.instagram.com/maya.profile/");
   assert.equal("isRead" in publicPayload.messages[0], false);
   assert.equal("isSaved" in publicPayload.messages[0], false);
 

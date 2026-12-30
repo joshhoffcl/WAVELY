@@ -6,7 +6,7 @@ export const LEGAL_CONTENT = Object.freeze({
       <h3>What WAVELY stores</h3>
       <ul>
         <li><strong>Bottle details:</strong> the owner’s display name, bottle title, optional introductory note, appearance choices, privacy/visibility setting, wish count, and timestamps.</li>
-        <li><strong>Wishes:</strong> the sender’s signed display name, Facebook profile link, message, category, note appearance, consent confirmation, timestamps, and read/saved state.</li>
+        <li><strong>Wishes:</strong> the sender’s signed display name, Facebook profile link, Instagram profile link, message, category, note appearance, consent confirmation, timestamps, and read/saved state.</li>
         <li><strong>Owner key:</strong> generated in your browser when you create a bottle. WAVELY stores only a SHA-256 hash on the server; the key itself is kept in your browser’s local storage and, if you choose, in a backup file you download. The owner key is never included in the share link.</li>
         <li><strong>Technical request data:</strong> the hosting and database providers process standard request information (such as IP address, headers, and timestamps) to deliver and protect the service. WAVELY does not sell personal information.</li>
       </ul>
@@ -14,8 +14,8 @@ export const LEGAL_CONTENT = Object.freeze({
       <ul>
         <li><strong>Bottle page:</strong> anyone with the bottle link can open the bottle page and see the owner’s display name, bottle title, and appearance. The introductory note is shown to visitors only when the owner chooses “Anyone With the Link.”</li>
         <li><strong>Only Me (owner-only):</strong> the owner can read received wishes. Visitors can leave a wish but cannot read other wishes.</li>
-        <li><strong>Anyone With the Link (link-access):</strong> anyone with the bottle link can read the wishes inside, including senders’ signed display names, Facebook profile links, and messages. The owner can change this setting at any time; wishes already stored follow the new setting.</li>
-        <li><strong>Display names and Facebook links are not verified:</strong> names and Facebook profile links are typed by the people who create the bottle or leave a wish. WAVELY does not fetch or verify Facebook profiles, does not verify identities, and does not provide complete anonymity. Your words, chosen display name, and Facebook profile link may be seen by the owner and, depending on the visibility setting, by anyone with the link.</li>
+        <li><strong>Anyone With the Link (link-access):</strong> anyone with the bottle link can read the wishes inside, including senders’ signed display names, Facebook profile links, Instagram profile links, and messages. The owner can change this setting at any time; wishes already stored follow the new setting.</li>
+        <li><strong>Display names and social profile links are not verified:</strong> names, Facebook profile links, and Instagram profile links are typed by the people who create the bottle or leave a wish. WAVELY does not fetch or verify Facebook or Instagram profiles, does not use Facebook or Instagram APIs or OAuth, does not verify identities, and does not provide complete anonymity. Your words, chosen display name, and social profile links may be seen by the owner and, depending on the visibility setting, by anyone with the link.</li>
       </ul>
       <h3>Who can access stored data</h3>
       <p>WAVELY has no user accounts and no customer-support account system. The person operating this WAVELY deployment may access stored bottle and wish data when needed to run, secure, debug, or maintain the service, to investigate abuse, or where required by law. Messages are stored as readable text in the configured Upstash Redis database; they are not end-to-end encrypted.</p>

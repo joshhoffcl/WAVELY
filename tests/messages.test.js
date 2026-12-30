@@ -29,6 +29,7 @@ function validMessageInput(overrides = {}) {
   return {
     senderName: "Joshua",
     facebookUrl: "https://www.facebook.com/joshua.profile",
+    instagramUrl: "https://www.instagram.com/joshua.profile/",
     content: "Wishing you happiness and success in 2027!",
     category: "new-beginnings",
     appearance: "champagne",
@@ -98,6 +99,7 @@ test("createMessageRecord stores a complete message in the bottle messages hash 
     id: messageId,
     senderName: "Joshua",
     facebookUrl: "https://www.facebook.com/joshua.profile",
+    instagramUrl: "https://www.instagram.com/joshua.profile/",
     content: "Wishing you happiness and success in 2027!",
     category: "new-beginnings",
     appearance: "champagne",
@@ -411,6 +413,7 @@ test("normalizeStoredMessage handles safe fallbacks and corrupt stored data", ()
   assert.equal(normalized.isRead, true);
   assert.equal(normalized.isSaved, true);
   assert.equal(normalized.facebookUrl, "");
+  assert.equal(normalized.instagramUrl, "");
   assert.equal(normalized.consent, false);
 
   const legacy = normalizeStoredMessage(
@@ -424,14 +427,18 @@ test("normalizeStoredMessage handles safe fallbacks and corrupt stored data", ()
     "LegacyMsg1234567",
   );
   assert.equal(legacy.facebookUrl, "");
+  assert.equal(legacy.instagramUrl, "");
   assert.equal(legacy.consent, false);
   assert.equal(toOwnerMessage(legacy).facebookUrl, "");
+  assert.equal(toOwnerMessage(legacy).instagramUrl, "");
   assert.equal(toPublicMessage(legacy).facebookUrl, "");
+  assert.equal(toPublicMessage(legacy).instagramUrl, "");
 
   const unsafeStored = normalizeStoredMessage(
     JSON.stringify({
       senderName: "Stored",
       facebookUrl: "javascript:alert(1)",
+      instagramUrl: "https://www.instagram.com/p/example/",
       content: "A stored wish.",
       category: "new-beginnings",
       appearance: "classic",
@@ -440,6 +447,7 @@ test("normalizeStoredMessage handles safe fallbacks and corrupt stored data", ()
     "UnsafeMsg1234567",
   );
   assert.equal(unsafeStored.facebookUrl, "");
+  assert.equal(unsafeStored.instagramUrl, "");
 
   assert.throws(() => normalizeStoredMessage("not json", "FallbackMsg12345"), StoreRequestError);
   assert.throws(() => normalizeStoredMessage("[]", "FallbackMsg12345"), StoreRequestError);
@@ -451,6 +459,7 @@ test("public serialization omits owner status fields and never exposes secrets",
     id: "MessageId1234567",
     senderName: "Joshua",
     facebookUrl: "https://www.facebook.com/joshua.profile",
+    instagramUrl: "https://www.instagram.com/joshua.profile/",
     content: "Wishing you happiness.",
     category: "new-beginnings",
     appearance: "champagne",
@@ -465,6 +474,7 @@ test("public serialization omits owner status fields and never exposes secrets",
     id: "MessageId1234567",
     senderName: "Joshua",
     facebookUrl: "https://www.facebook.com/joshua.profile",
+    instagramUrl: "https://www.instagram.com/joshua.profile/",
     content: "Wishing you happiness.",
     category: "new-beginnings",
     appearance: "champagne",
@@ -477,6 +487,7 @@ test("public serialization omits owner status fields and never exposes secrets",
     id: "MessageId1234567",
     senderName: "Joshua",
     facebookUrl: "https://www.facebook.com/joshua.profile",
+    instagramUrl: "https://www.instagram.com/joshua.profile/",
     content: "Wishing you happiness.",
     category: "new-beginnings",
     appearance: "champagne",
@@ -525,6 +536,7 @@ test("updateMessageRecord changes only requested status fields and preserves mes
   assert.equal(unread.isSaved, true);
   assert.equal(unread.senderName, "Maya");
   assert.equal(unread.facebookUrl, "https://www.facebook.com/joshua.profile");
+  assert.equal(unread.instagramUrl, "https://www.instagram.com/joshua.profile/");
   assert.equal(unread.consent, true);
   assert.equal(unread.content, "Keep every field.");
   assert.equal(unread.category, "new-beginnings");

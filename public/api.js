@@ -1,5 +1,9 @@
 import { isValidBottleId } from "./bottle-model.js";
-import { isValidFacebookProfileUrl, isValidMessageId } from "./message-model.js";
+import {
+  isValidFacebookProfileUrl,
+  isValidInstagramProfileUrl,
+  isValidMessageId,
+} from "./message-model.js";
 
 const API_BASE = "/api/bottles";
 const MESSAGES_BASE = "/api/messages";
@@ -219,6 +223,8 @@ export async function submitMessage(bottleId, input) {
     typeof input.senderName !== "string" ||
     typeof input.facebookUrl !== "string" ||
     !isValidFacebookProfileUrl(input.facebookUrl) ||
+    typeof input.instagramUrl !== "string" ||
+    !isValidInstagramProfileUrl(input.instagramUrl) ||
     typeof input.content !== "string" ||
     typeof input.category !== "string" ||
     typeof input.appearance !== "string" ||

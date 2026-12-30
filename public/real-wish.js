@@ -65,6 +65,9 @@ function fieldConfig(field) {
   if (field === "facebookUrl") {
     return { errorId: "wish-facebookUrl-error", inputId: "wish-facebook" };
   }
+  if (field === "instagramUrl") {
+    return { errorId: "wish-instagramUrl-error", inputId: "wish-instagram" };
+  }
   if (field === "content") {
     return { errorId: "wish-message-error", inputId: "wish-message" };
   }
@@ -144,16 +147,25 @@ export function renderRealWishView(
 
         <div class="field">
           <div class="field__label-row">
-            <label class="field__label" for="wish-facebook">Your Facebook Profile Link <span class="field__required" aria-hidden="true">*</span></label>
+            <label class="field__label" for="wish-facebook">Facebook Profile Link <span class="field__required" aria-hidden="true">*</span></label>
           </div>
           <input class="field__input field__input--url" id="wish-facebook" name="facebookUrl" type="url" inputmode="url" autocomplete="url" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="${MESSAGE_LIMITS.facebookUrl}" placeholder="https://www.facebook.com/your.profile" aria-describedby="wish-facebookUrl-hint wish-facebookUrl-error" required aria-required="true">
-          <p class="field__hint" id="wish-facebookUrl-hint">Add your Facebook profile link so the bottle owner knows who sent this message.</p>
+          <p class="field__hint" id="wish-facebookUrl-hint">Enter your personal Facebook profile link.</p>
           <p class="field__error" id="wish-facebookUrl-error" role="alert" hidden></p>
         </div>
 
         <div class="field">
           <div class="field__label-row">
-            <label class="field__label" for="wish-message">Your message</label>
+            <label class="field__label" for="wish-instagram">Instagram Profile Link <span class="field__required" aria-hidden="true">*</span></label>
+          </div>
+          <input class="field__input field__input--url" id="wish-instagram" name="instagramUrl" type="url" inputmode="url" autocomplete="url" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="${MESSAGE_LIMITS.instagramUrl}" placeholder="https://www.instagram.com/your.username/" aria-describedby="wish-instagramUrl-hint wish-instagramUrl-error" required aria-required="true">
+          <p class="field__hint" id="wish-instagramUrl-hint">Enter your personal Instagram profile link.</p>
+          <p class="field__error" id="wish-instagramUrl-error" role="alert" hidden></p>
+        </div>
+
+        <div class="field">
+          <div class="field__label-row">
+            <label class="field__label" for="wish-message">Your Message <span class="field__required" aria-hidden="true">*</span></label>
             <span class="field__count" id="wish-message-count">0 / ${MESSAGE_LIMITS.content}</span>
           </div>
           <textarea class="wish-textarea" id="wish-message" name="content" rows="7" maxlength="${MESSAGE_LIMITS.content}" placeholder="Write your New Year wish..." aria-describedby="wish-message-error wish-message-hint" required aria-required="true"></textarea>
@@ -176,7 +188,7 @@ export function renderRealWishView(
         <div class="privacy-note" id="wish-privacy-disclosure">
           <span class="privacy-note__icon" aria-hidden="true">${lockIcon()}</span>
           <div class="privacy-note__body">
-            <p>Your name, Facebook profile link, and message will be shared according to this bottle's privacy settings.</p>
+            <p>Your name, Facebook profile link, Instagram profile link, and message will be shared according to this bottle's privacy settings.</p>
             <p class="privacy-note__detail">${escapeHtml(privacyDetail)}</p>
           </div>
         </div>
@@ -185,7 +197,7 @@ export function renderRealWishView(
           <label class="consent-check" for="wish-consent">
             <input class="consent-check__input" id="wish-consent" name="consent" type="checkbox" aria-describedby="wish-consent-error" required>
             <span class="consent-check__box" aria-hidden="true">${iconMarkup("check")}</span>
-            <span class="consent-check__text">I understand how my information and message will be shared.</span>
+            <span class="consent-check__text">I understand how my personal information and message will be shared.</span>
           </label>
           <p class="field__error" id="wish-consent-error" role="alert" hidden></p>
         </div>
@@ -233,6 +245,7 @@ export function renderRealWishView(
   const draft = {
     senderName: "",
     facebookUrl: "",
+    instagramUrl: "",
     content: "",
     category: CATEGORIES[0].id,
     noteStyle: NOTE_STYLES[0].id,
@@ -245,6 +258,7 @@ export function renderRealWishView(
   const privacyDisclosure = container.querySelector("#wish-privacy-disclosure");
   const nameInput = container.querySelector("#wish-name");
   const facebookInput = container.querySelector("#wish-facebook");
+  const instagramInput = container.querySelector("#wish-instagram");
   const consentInput = container.querySelector("#wish-consent");
   const messageInput = container.querySelector("#wish-message");
   const messageCount = container.querySelector("#wish-message-count");
@@ -283,10 +297,30 @@ export function renderRealWishView(
   const showErrors = (errors) => {
     setFieldError("senderName", errors.senderName ?? "");
     setFieldError("facebookUrl", errors.facebookUrl ?? "");
+    setFieldError("instagramUrl", errors.instagramUrl ?? "");
     setFieldError("content", errors.content ?? "");
     setFieldError("category", errors.category ?? "");
     setFieldError("appearance", errors.appearance ?? "");
     setFieldError("consent", errors.consent ?? "");
+  };
+
+  const fieldHasError = (field) => {
+    const config = fieldConfig(field);
+    const error = config.errorId ? container.querySelector(`#${config.errorId}`) : null;
+    return Boolean(error && !error.hidden && error.textContent);
+  };
+
+  const validateField = (field) => {
+    const errors = validateMessageDraft(draft);
+    setFieldError(field, errors[field] ?? "");
+  };
+
+  const clearOrValidateField = (field) => {
+    if (fieldHasError(field)) {
+      validateField(field);
+    } else {
+      setFieldError(field, "");
+    }
   };
 
   const focusField = (field) => {
@@ -294,6 +328,8 @@ export function renderRealWishView(
       nameInput?.focus();
     } else if (field === "facebookUrl") {
       facebookInput?.focus();
+    } else if (field === "instagramUrl") {
+      instagramInput?.focus();
     } else if (field === "content") {
       messageInput?.focus();
     } else if (field === "category") {
@@ -423,12 +459,14 @@ export function renderRealWishView(
   const resetForm = () => {
     draft.senderName = "";
     draft.facebookUrl = "";
+    draft.instagramUrl = "";
     draft.content = "";
     draft.category = CATEGORIES[0].id;
     draft.noteStyle = NOTE_STYLES[0].id;
     draft.consent = false;
     if (nameInput) nameInput.value = "";
     if (facebookInput) facebookInput.value = "";
+    if (instagramInput) instagramInput.value = "";
     if (consentInput) consentInput.checked = false;
     if (messageInput) messageInput.value = "";
     showErrors({});
@@ -469,7 +507,7 @@ export function renderRealWishView(
       if (
         entry &&
         typeof entry.field === "string" &&
-        ["senderName", "facebookUrl", "content", "category", "appearance", "consent"].includes(
+        ["senderName", "facebookUrl", "instagramUrl", "content", "category", "appearance", "consent"].includes(
           entry.field,
         ) &&
         typeof entry.message === "string"
@@ -480,7 +518,7 @@ export function renderRealWishView(
     if (Object.keys(mapped).length > 0) {
       showErrors(mapped);
     }
-    return ["senderName", "facebookUrl", "content", "category", "appearance", "consent"].find(
+    return ["senderName", "facebookUrl", "instagramUrl", "content", "category", "appearance", "consent"].find(
       (field) => mapped[field],
     ) ?? "";
   };
@@ -571,29 +609,55 @@ export function renderRealWishView(
 
   nameInput?.addEventListener("input", () => {
     draft.senderName = nameInput.value;
-    setFieldError("senderName", "");
+    clearOrValidateField("senderName");
     clearFormError();
     updatePreview();
+  });
+
+  nameInput?.addEventListener("blur", () => {
+    validateField("senderName");
   });
 
   facebookInput?.addEventListener("input", () => {
     draft.facebookUrl = facebookInput.value;
-    setFieldError("facebookUrl", "");
+    clearOrValidateField("facebookUrl");
     clearFormError();
+  });
+
+  facebookInput?.addEventListener("blur", () => {
+    validateField("facebookUrl");
+  });
+
+  instagramInput?.addEventListener("input", () => {
+    draft.instagramUrl = instagramInput.value;
+    clearOrValidateField("instagramUrl");
+    clearFormError();
+  });
+
+  instagramInput?.addEventListener("blur", () => {
+    validateField("instagramUrl");
   });
 
   consentInput?.addEventListener("change", () => {
     draft.consent = consentInput.checked;
-    setFieldError("consent", "");
+    validateField("consent");
     clearFormError();
+  });
+
+  consentInput?.addEventListener("blur", () => {
+    validateField("consent");
   });
 
   messageInput?.addEventListener("input", () => {
     draft.content = messageInput.value;
-    setFieldError("content", "");
+    clearOrValidateField("content");
     clearFormError();
     updateCount();
     updatePreview();
+  });
+
+  messageInput?.addEventListener("blur", () => {
+    validateField("content");
   });
 
   categoryGrid?.addEventListener("change", (event) => {

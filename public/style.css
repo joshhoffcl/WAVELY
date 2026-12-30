@@ -7453,12 +7453,14 @@ button.back-link {
   margin-top: 20px;
 }
 
-.wish-card__facebook-row {
+.wish-card__facebook-row,
+.wish-card__instagram-row {
   margin-top: 3px;
   min-width: 0;
 }
 
-.wish-card__facebook {
+.wish-card__facebook,
+.wish-card__instagram {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -7472,17 +7474,20 @@ button.back-link {
   overflow-wrap: anywhere;
 }
 
-.wish-card__facebook svg {
+.wish-card__facebook svg,
+.wish-card__instagram svg {
   flex: none;
   width: 12px;
   height: 12px;
 }
 
-.wish-card__facebook:hover {
+.wish-card__facebook:hover,
+.wish-card__instagram:hover {
   color: var(--note-ink);
 }
 
-.wish-card__facebook--missing {
+.wish-card__facebook--missing,
+.wish-card__instagram--missing {
   font-weight: 500;
   text-decoration: none;
   opacity: 0.86;
@@ -7492,7 +7497,8 @@ button.back-link {
   min-width: 0;
 }
 
-.message-letter__facebook {
+.message-letter__facebook,
+.message-letter__instagram {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -7507,17 +7513,20 @@ button.back-link {
   overflow-wrap: anywhere;
 }
 
-.message-letter__facebook svg {
+.message-letter__facebook svg,
+.message-letter__instagram svg {
   flex: none;
   width: 13px;
   height: 13px;
 }
 
-.message-letter__facebook:hover {
+.message-letter__facebook:hover,
+.message-letter__instagram:hover {
   color: var(--note-ink);
 }
 
-.message-letter__facebook--missing {
+.message-letter__facebook--missing,
+.message-letter__instagram--missing {
   font-weight: 500;
   text-decoration: none;
   opacity: 0.86;
@@ -7867,5 +7876,61 @@ button.back-link {
 
   .message-viewer__actions .button {
     white-space: normal;
+  }
+}
+
+/* ==========================================================================
+   30. Instagram profile links, wrapping & touch usability
+   ========================================================================== */
+.wish-card__excerpt,
+.wish-card__content,
+.wish-card__facebook,
+.wish-card__instagram,
+.message-letter__facebook,
+.message-letter__instagram,
+.message-letter__sender,
+.privacy-note__body {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.wish-card__excerpt {
+  min-width: 0;
+}
+
+.wish-card__sender > div,
+.message-letter__sender-block,
+.privacy-note__body {
+  min-width: 0;
+}
+
+.wish-card__facebook:not(.wish-card__facebook--missing),
+.wish-card__instagram:not(.wish-card__instagram--missing),
+a.message-letter__facebook,
+a.message-letter__instagram {
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .wish-card__facebook:not(.wish-card__facebook--missing),
+  .wish-card__instagram:not(.wish-card__instagram--missing),
+  a.message-letter__facebook,
+  a.message-letter__instagram {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+
+  .field__hint {
+    font-size: 0.8rem;
+  }
+
+  .wish-card__facebook,
+  .wish-card__instagram {
+    font-size: 0.78rem;
+  }
+
+  .message-letter__facebook,
+  .message-letter__instagram {
+    font-size: 0.8rem;
   }
 }

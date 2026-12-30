@@ -16,6 +16,12 @@ import {
 } from "./demo.js";
 import { createBottleArtwork } from "./art.js";
 import { iconMarkup, refreshIcons, setIconLabel } from "./icons.js";
+import {
+  isValidFacebookProfileUrl,
+  isValidInstagramProfileUrl,
+  normalizeFacebookProfileUrl,
+  normalizeInstagramProfileUrl,
+} from "./message-model.js";
 import { openShareDialog } from "./share.js";
 import {
   closeDialog,
@@ -39,6 +45,27 @@ function starIcon() {
 
 function arrowIcon() {
   return iconMarkup("arrow-right", "icon-arrow");
+}
+
+const PROFILE_FALLBACKS = Object.freeze({
+  facebook: "Facebook profile not provided.",
+  instagram: "Instagram profile not provided.",
+});
+
+function renderProfileLink(message, platform, { className, compact = true } = {}) {
+  const isInstagram = platform === "instagram";
+  const rawUrl = isInstagram ? message?.instagramUrl : message?.facebookUrl;
+  const isValid = isInstagram ? isValidInstagramProfileUrl : isValidFacebookProfileUrl;
+  const normalize = isInstagram ? normalizeInstagramProfileUrl : normalizeFacebookProfileUrl;
+  const url = message && isValid(rawUrl) ? normalize(rawUrl) : "";
+  const fallbackClass = className || (isInstagram ? "wish-card__instagram" : "wish-card__facebook");
+  if (!url) {
+    return `<span class="${escapeHtml(fallbackClass)} ${escapeHtml(fallbackClass)}--missing">${PROFILE_FALLBACKS[platform]}</span>`;
+  }
+  const sender = message?.senderName || "sender";
+  const network = isInstagram ? "Instagram" : "Facebook";
+  const label = compact ? `${network} profile` : `Open ${sender}'s ${network} profile in a new tab`;
+  return `<a class="${escapeHtml(fallbackClass)}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(label)}">${iconMarkup("external-link")}<span>${network} Profile</span></a>`;
 }
 
 function renderOwnerLoading(container) {
@@ -359,6 +386,8 @@ function renderOwnerView(container, { stateOverride } = {}) {
               <div>
                 <p class="wish-card__name">${escapeHtml(message.senderName)}</p>
                 <p class="wish-card__date">${escapeHtml(formatDate(message.receivedAt))}</p>
+                <p class="wish-card__facebook-row">${renderProfileLink(message, "facebook")}</p>
+                <p class="wish-card__instagram-row">${renderProfileLink(message, "instagram")}</p>
               </div>
             </div>
             <span class="wish-card__status">${unread ? "New" : "Opened"}</span>
@@ -414,6 +443,8 @@ function renderOwnerView(container, { stateOverride } = {}) {
     const category = document.getElementById("message-category");
     const content = document.getElementById("message-content");
     const sender = document.getElementById("message-sender");
+    const facebook = document.getElementById("message-facebook");
+    const instagram = document.getElementById("message-instagram");
     const date = document.getElementById("message-date");
     const styleLabel = document.getElementById("message-style-label");
     const saveButton = document.getElementById("message-save-button");
@@ -428,6 +459,18 @@ function renderOwnerView(container, { stateOverride } = {}) {
     if (category) category.textContent = getCategoryName(message.category);
     if (content) content.textContent = message.content;
     if (sender) sender.textContent = `- ${message.senderName}`;
+    if (facebook) {
+      facebook.innerHTML = renderProfileLink(message, "facebook", {
+        className: "message-letter__facebook",
+        compact: false,
+      });
+    }
+    if (instagram) {
+      instagram.innerHTML = renderProfileLink(message, "instagram", {
+        className: "message-letter__instagram",
+        compact: false,
+      });
+    }
     if (date) date.textContent = `Received ${formatDate(message.receivedAt, { long: true })}`;
     if (styleLabel) styleLabel.textContent = getNoteStyleName(message.noteStyle);
 

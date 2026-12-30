@@ -1,4 +1,5 @@
 import { renderCreatorView } from "./creator.js";
+import { renderSocialView } from "./social.js";
 import { renderOwner } from "./owner.js";
 import { hideWishFlightOverlay, renderVisitor, renderWish } from "./visitor.js";
 
@@ -24,6 +25,9 @@ export function renderBottleView(view, container, { query } = {}) {
       break;
     case "wish":
       renderWish(container, { stateOverride });
+      break;
+    case "social":
+      renderSocialView(container, { query });
       break;
     default:
       break;

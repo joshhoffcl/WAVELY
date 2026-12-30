@@ -19,9 +19,10 @@ const VIEW_TITLES = Object.freeze({
   owner: "My Bottle - WAVELY",
   visitor: "A Bottle for You - WAVELY",
   wish: "Leave a Wish - WAVELY",
+  social: "Social Studio - WAVELY",
 });
 
-const VALID_VIEWS = new Set(["home", "create", "owner", "visitor", "wish"]);
+const VALID_VIEWS = new Set(["home", "create", "owner", "visitor", "wish", "social"]);
 
 let homeRevealInitialized = false;
 let syncCountdown = null;

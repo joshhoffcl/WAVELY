@@ -19,6 +19,7 @@ import {
   toApiAppearance,
 } from "./bottle-model.js";
 import { ATMOSPHERES, BOTTLE_COLORS, DECORATIONS, STOPPERS } from "./demo.js";
+import { iconMarkup, refreshIcons, setIconLabel } from "./icons.js";
 import {
   filterMessages,
   getMessageAppearanceName,
@@ -87,19 +88,19 @@ function notify(message, options) {
 }
 
 function arrowIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return iconMarkup("arrow-right", "icon-arrow");
 }
 
 function lockIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="4.5" y="9" width="11" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="13" r="1.2" fill="currentColor"/></svg>`;
+  return iconMarkup("lock");
 }
 
 function starIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m10 2.5 2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2L2.5 8l5.2-.8z" fill="currentColor"/></svg>`;
+  return iconMarkup("star", "icon-star");
 }
 
 function keyIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="7" cy="10" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.2 10H17M14 10v2.4M16 10v1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+  return iconMarkup("key-round");
 }
 
 function setRealState(container, value) {
@@ -162,7 +163,6 @@ function renderLoading(container) {
   container.innerHTML = `<div class="container app-container">
     <div class="state-view loading-state" role="status" aria-live="polite">
       <div class="loading-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
-      <p class="eyebrow">Opening bottle</p>
       <h1 class="app-title">Finding this bottle…</h1>
       <p class="app-subtitle">Listening for the tide and checking the bottle’s details.</p>
       <div class="skeleton-grid" aria-hidden="true">
@@ -186,7 +186,6 @@ function renderUnavailable(container) {
   container.innerHTML = `<div class="container app-container">
     <div class="state-view unavailable-state">
       <div class="state-view__art state-view__art--small" aria-hidden="true">${createBottleArtwork({ notes: [], glow: 0.12, decorative: true, idPrefix: "wavely-real-unavailable" })}</div>
-      <p class="eyebrow">${temporary ? "Temporarily unavailable" : "Bottle unavailable"}</p>
       <h1 class="app-title">${temporary ? "The tide is out for a moment." : "This bottle has drifted out of reach."}</h1>
       <p class="app-subtitle">${temporary ? "We couldn’t load this bottle right now. Please try again in a little while." : "The link may be incomplete, or the bottle may have been removed. You can always create a bottle of your own for 2027."}</p>
       <div class="state-view__actions">
@@ -207,7 +206,6 @@ function renderDeleted(container) {
   container.innerHTML = `<div class="container app-container">
     <div class="state-view no-bottle-state" data-real-deleted>
       <div class="state-view__art state-view__art--small" aria-hidden="true">${createBottleArtwork({ notes: [], glow: 0.1, decorative: true, idPrefix: "wavely-real-deleted" })}</div>
-      <p class="eyebrow">Bottle deleted</p>
       <h1 class="app-title">Your bottle has been permanently deleted.</h1>
       <p class="app-subtitle">All associated messages have been deleted. Your unique bottle link and owner key no longer work. You can always create a new bottle for 2027.</p>
       <div class="state-view__actions">
@@ -907,13 +905,13 @@ function optionCards({ name, options, selected, kind, showDescription = false })
             ? `<span class="atmosphere-swatch atmosphere-swatch--${escapeHtml(option.id)}" aria-hidden="true"></span>`
             : `<span class="option-icon">${createOptionIcon(kind, option.id)}</span>`;
       return `<label class="option-card option-card--${kind}${isSelected ? " is-selected" : ""}" data-option="${kind}" data-value="${escapeHtml(option.id)}">
-        <input class="sr-only" type="radio" name="${escapeHtml(name)}" value="${escapeHtml(option.id)}"${isSelected ? " checked" : ""}>
+        <input class="option-input" type="radio" name="${escapeHtml(name)}" value="${escapeHtml(option.id)}"${isSelected ? " checked" : ""}>
         ${visual}
         <span class="option-card__text">
           <span class="option-card__name">${escapeHtml(option.name)}</span>
           ${showDescription ? `<span class="option-card__description">${escapeHtml(option.description)}</span>` : ""}
         </span>
-        <span class="option-card__check" aria-hidden="true"></span>
+        <span class="option-card__check" aria-hidden="true">${iconMarkup("check")}</span>
       </label>`;
     })
     .join("");
@@ -938,7 +936,6 @@ function renderCustomizePreviewMarkup(draft) {
   return `<aside class="customize-preview" aria-labelledby="customize-preview-heading">
     <div class="customize-preview__head">
       <div>
-        <p class="eyebrow">Live preview</p>
         <h3 class="customize-preview__heading" id="customize-preview-heading">See your bottle take shape.</h3>
       </div>
       <span class="stage-label stage-label--muted">Not saved yet</span>
@@ -974,11 +971,10 @@ function renderCustomizePanel(bottle) {
   return `<section class="customize-panel" id="owner-customize-panel" aria-labelledby="customize-title"${state.customizeOpen ? "" : " hidden"}>
     <div class="customize-panel__head">
       <div>
-        <p class="eyebrow">Edit &amp; customize</p>
         <h2 class="section-title" id="customize-title">Refine your bottle.</h2>
         <p class="section-copy">Changes update your shared page right away. Preview them live before saving.</p>
       </div>
-      <button class="button button--ghost button--compact" type="button" id="customize-cancel">Close</button>
+      <button class="button button--ghost button--compact" type="button" id="customize-cancel">${iconMarkup("x")}<span>Close</span></button>
     </div>
     <div class="customize-layout">
       <form class="customize-form" id="customize-form" novalidate>
@@ -1402,7 +1398,6 @@ function renderOwnerEmptyState(kind) {
   if (kind === "all") {
     return `<div class="empty-state empty-state--wishes" data-real-empty-wishes>
       <div class="empty-state__art" aria-hidden="true">${createBottleArtwork({ color: bottle.color, stopper: bottle.stopper, decoration: bottle.decoration, atmosphere: bottle.atmosphere, notes: [], glow: 0.15, decorative: true, idPrefix: "wavely-real-empty-wishes" })}</div>
-      <p class="eyebrow">A quiet bottle</p>
       <h3>Your bottle is waiting for its first wish.</h3>
       <p>Share your link so the people you love can leave their wishes inside.</p>
       <div class="empty-state__actions">
@@ -1547,8 +1542,9 @@ function updateOwnerInboxDom(container) {
   const refreshButton = container.querySelector("#owner-refresh-messages");
   if (refreshButton) {
     refreshButton.disabled = state.messagesLoading;
-    refreshButton.textContent = state.messagesLoading ? "Refreshing…" : "Refresh";
+    setIconLabel(refreshButton, "refresh-cw", state.messagesLoading ? "Refreshing…" : "Refresh");
   }
+  refreshIcons(container);
 }
 
 async function refreshOwnerMessages(container) {
@@ -1919,7 +1915,6 @@ function renderOwnerView(container) {
     <header class="owner-header">
       <div class="owner-header__copy">
         <div class="owner-header__meta">
-          <span class="eyebrow">New Year 2027 Edition</span>
           <span class="demo-badge"><span class="demo-badge__dot"></span>Owner view</span>
         </div>
         <h1 class="app-title" id="owner-title">${escapeHtml(bottle.title)}</h1>
@@ -1935,7 +1930,6 @@ function renderOwnerView(container) {
     <section class="owner-overview-card" id="owner-overview" aria-labelledby="owner-overview-title">
       <div class="owner-overview-card__head">
         <div>
-          <p class="eyebrow">Bottle overview</p>
           <h2 class="owner-overview-card__title" id="owner-overview-title">Your bottle at a glance.</h2>
         </div>
         <div class="owner-overview-card__chips">
@@ -1966,12 +1960,12 @@ function renderOwnerView(container) {
     </section>
 
     <div id="owner-paused-banner">${paused ? `<div class="paused-banner" role="status">
-      <span class="paused-banner__icon" aria-hidden="true">Ⅱ</span>
+      <span class="paused-banner__icon" aria-hidden="true">${iconMarkup("pause")}</span>
       <div class="paused-banner__copy">
         <strong>New wishes are paused.</strong>
         <p>Visitors see “This bottle is taking a little rest.” New wishes are temporarily paused until you resume them.</p>
       </div>
-      <button class="button button--secondary button--compact" type="button" id="owner-resume-inline">Resume Messages</button>
+      <button class="button button--secondary button--compact" type="button" id="owner-resume-inline">${iconMarkup("play")}<span>Resume Messages</span></button>
     </div>` : ""}</div>
 
     <div class="owner-layout">
@@ -1989,7 +1983,7 @@ function renderOwnerView(container) {
       <aside class="owner-summary">
         <div class="owner-note-card">
           <div class="owner-note-card__head">
-            <p class="eyebrow">Your note to visitors</p>
+            <h2 class="owner-note-card__title">Note to visitors</h2>
             <span class="real-chip" data-owner-visibility="${escapeHtml(visibility)}">${escapeHtml(getVisibilityLabel(visibility))}</span>
           </div>
           <p class="owner-note-card__text" id="owner-intro">${escapeHtml(noteText)}</p>
@@ -2017,24 +2011,24 @@ function renderOwnerView(container) {
         </div>
 
         <div class="owner-actions">
-          <button class="button button--primary owner-actions__wide" type="button" id="owner-share">Share My Bottle</button>
-          <button class="button button--secondary" type="button" id="owner-edit">Edit Bottle</button>
-          <button class="button button--secondary" type="button" id="owner-customize">Customize Appearance</button>
-          <button class="button button--secondary" type="button" id="owner-privacy">Manage Privacy</button>
-          <button class="button button--secondary" type="button" id="owner-pause">${paused ? "Resume Messages" : "Pause Messages"}</button>
-          <button class="button button--danger-ghost owner-actions__wide" type="button" id="owner-delete">Delete Bottle</button>
+          <button class="button button--primary owner-actions__wide" type="button" id="owner-share">${iconMarkup("share-2")}<span>Share My Bottle</span></button>
+          <button class="button button--secondary" type="button" id="owner-edit">${iconMarkup("pencil")}<span>Edit Bottle</span></button>
+          <button class="button button--secondary" type="button" id="owner-customize">${iconMarkup("palette")}<span>Customize Appearance</span></button>
+          <button class="button button--secondary" type="button" id="owner-privacy">${iconMarkup("lock")}<span>Manage Privacy</span></button>
+          <button class="button button--secondary" type="button" id="owner-pause">${iconMarkup(paused ? "play" : "pause")}<span>${paused ? "Resume Messages" : "Pause Messages"}</span></button>
+          <button class="button button--danger-ghost owner-actions__wide" type="button" id="owner-delete">${iconMarkup("trash-2")}<span>Delete Bottle</span></button>
         </div>
 
         <div class="owner-key-panel" id="owner-key-panel">
           <div class="owner-key-panel__head">
-            <p class="eyebrow">Owner key backup</p>
+            <h3 class="owner-key-panel__title">Owner key backup</h3>
             <span class="real-chip">Private</span>
           </div>
           <p class="owner-key-panel__copy">Keep this key private — anyone with it can edit, share, or delete your bottle.</p>
           <p class="owner-key-panel__warning" id="owner-key-warning">${escapeHtml(OWNER_KEY_BACKUP_WARNING)}</p>
           <div class="owner-key-panel__actions">
-            <button class="button button--secondary button--compact" type="button" id="owner-copy-key">Copy Owner Key</button>
-            <button class="button button--secondary button--compact" type="button" id="owner-download-key">Download Key Backup</button>
+            <button class="button button--secondary button--compact" type="button" id="owner-copy-key">${iconMarkup("copy")}<span>Copy Owner Key</span></button>
+            <button class="button button--secondary button--compact" type="button" id="owner-download-key">${iconMarkup("download")}<span>Download Key Backup</span></button>
           </div>
         </div>
 
@@ -2047,7 +2041,6 @@ function renderOwnerView(container) {
     <section class="wish-collection" id="owner-messages" aria-labelledby="owner-messages-title">
       <div class="wish-collection__head">
         <div>
-          <p class="eyebrow">Received wishes</p>
           <h2 class="section-title" id="owner-messages-title" tabindex="-1">Wishes that found their way.</h2>
           <p class="section-copy">Open a note to read it, mark it as unread, save the ones you want to keep close, or remove a wish from your bottle.</p>
         </div>
@@ -2055,7 +2048,7 @@ function renderOwnerView(container) {
       </div>
       <div class="inbox-toolbar">
         <div class="filter-tabs" id="owner-message-filters" role="group" aria-label="Filter wishes">${renderOwnerFilters()}</div>
-        <button class="button button--secondary button--compact" type="button" id="owner-refresh-messages">Refresh</button>
+        <button class="button button--secondary button--compact" type="button" id="owner-refresh-messages">${iconMarkup("refresh-cw")}<span>Refresh</span></button>
       </div>
       <div id="owner-message-list">${renderOwnerMessageList()}</div>
     </section>
@@ -2104,6 +2097,7 @@ function renderOwnerView(container) {
 
   wireOwnerInbox(container);
   wireCustomizePanel(container, bottle);
+  refreshIcons(container);
 }
 
 function renderPublicEmptyState(kind) {
@@ -2232,7 +2226,6 @@ function renderVisitorView(container, { preview = false } = {}) {
     <div class="visitor-hero">
       <div class="visitor-hero__copy">
         <div class="visitor-hero__meta">
-          <span class="eyebrow">New Year 2027 Edition</span>
           <span class="demo-badge"><span class="demo-badge__dot"></span>${preview ? "Visitor preview" : "Visitor view"}</span>
         </div>
         <p class="visitor-from">A bottle from <strong>${escapeHtml(bottle.ownerName)}</strong></p>
@@ -2288,7 +2281,6 @@ function renderVisitorView(container, { preview = false } = {}) {
     ${linkAccess ? `<section class="wish-collection wish-collection--public" id="visitor-messages" aria-labelledby="visitor-messages-title">
       <div class="wish-collection__head">
         <div>
-          <p class="eyebrow">Wishes inside</p>
           <h2 class="section-title" id="visitor-messages-title" tabindex="-1">Wishes that found their way.</h2>
           <p class="section-copy">The owner chose link access, so these wishes are visible to anyone with this bottle’s link.</p>
         </div>
@@ -2341,6 +2333,7 @@ function renderVisitorView(container, { preview = false } = {}) {
       openMessageViewer(card.dataset.publicMessageId, { readOnly: true });
     }
   });
+  refreshIcons(container);
 }
 
 function wireRealDialogs() {

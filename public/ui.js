@@ -1,3 +1,5 @@
+import { iconMarkup, refreshIcons } from "./icons.js";
+
 const HTML_ENTITIES = Object.freeze({
   "&": "&amp;",
   "<": "&lt;",
@@ -60,7 +62,9 @@ export function showToast(message, { tone = "default", duration = 3200 } = {}) {
     return;
   }
 
-  toast.textContent = message;
+  const iconName = tone === "success" ? "circle-check" : tone === "error" ? "circle-alert" : "sparkles";
+  toast.innerHTML = `${iconMarkup(iconName)}<span>${escapeHtml(message)}</span>`;
+  refreshIcons(toast);
   toast.dataset.tone = tone;
   toast.classList.add("is-visible");
   window.clearTimeout(toastTimer);

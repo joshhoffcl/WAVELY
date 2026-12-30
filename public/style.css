@@ -63,6 +63,20 @@
   --shadow-deep: 0 32px 90px rgba(0, 0, 0, 0.5);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --transition: 220ms var(--ease-out);
+
+  --icon-size: 18px;
+  --icon-size-sm: 16px;
+  --icon-stroke: 1.75;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 420ms;
 }
 
 /* 2. Reset & base */
@@ -273,7 +287,7 @@ a {
 }
 
 .is-placeholder {
-  opacity: 0.55;
+  opacity: 0.68;
   font-style: italic;
 }
 
@@ -1286,9 +1300,9 @@ main {
   --note-paper: #FFF4DA;
   --note-paper-deep: #EAD7B4;
   --note-ink: #102B46;
-  --note-muted: rgba(16, 43, 70, 0.64);
+  --note-muted: rgba(16, 43, 70, 0.72);
   --note-accent: #D9B46A;
-  --note-saved: #8C6A2E;
+  --note-saved: #82612A;
   --note-seal-ink: #102B46;
   --note-line: rgba(16, 43, 70, 0.14);
   --note-border: rgba(217, 180, 106, 0.45);
@@ -1312,7 +1326,7 @@ main {
   --note-paper: #E8C98A;
   --note-paper-deep: #D9B46A;
   --note-ink: #102B46;
-  --note-muted: rgba(16, 43, 70, 0.68);
+  --note-muted: rgba(16, 43, 70, 0.74);
   --note-accent: #FFF4DA;
   --note-saved: #102B46;
   --note-seal-ink: #102B46;
@@ -1325,9 +1339,9 @@ main {
   --note-paper: #EAF2F8;
   --note-paper-deep: #D7E6F0;
   --note-ink: #102B46;
-  --note-muted: rgba(16, 43, 70, 0.64);
+  --note-muted: rgba(16, 43, 70, 0.72);
   --note-accent: #D9B46A;
-  --note-saved: #8C6A2E;
+  --note-saved: #82612A;
   --note-seal-ink: #102B46;
   --note-line: rgba(16, 43, 70, 0.12);
   --note-border: rgba(217, 180, 106, 0.45);
@@ -1338,7 +1352,7 @@ main {
   --note-paper: #BFD7E8;
   --note-paper-deep: #9FC4DC;
   --note-ink: #102B46;
-  --note-muted: rgba(16, 43, 70, 0.66);
+  --note-muted: rgba(16, 43, 70, 0.74);
   --note-accent: #174867;
   --note-saved: #174867;
   --note-seal-ink: #EAF2F8;
@@ -2472,7 +2486,7 @@ main {
 }
 
 .wish-textarea::placeholder {
-  color: rgba(16, 43, 70, 0.45);
+  color: rgba(16, 43, 70, 0.7);
   font-style: italic;
 }
 
@@ -2719,7 +2733,7 @@ main {
 }
 
 .note-preview__content.is-placeholder {
-  opacity: 0.5;
+  opacity: 0.72;
   font-style: italic;
 }
 
@@ -2741,7 +2755,7 @@ main {
 }
 
 .note-preview__signature.is-placeholder {
-  opacity: 0.5;
+  opacity: 0.72;
 }
 
 .note-preview__date {
@@ -5850,5 +5864,1322 @@ button.back-link {
   .countdown__label {
     font-size: 0.54rem;
     letter-spacing: 0.06em;
+  }
+}
+
+/* ==========================================================================
+   27. UI/UX enhancement pass — Lucide icons, typography, touch targets,
+       motion and layout refinements
+   ========================================================================== */
+
+/* Icon system */
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  vertical-align: -0.18em;
+}
+
+svg.lucide {
+  stroke-width: 1.75;
+}
+
+.icon-star,
+.icon--filled {
+  fill: currentColor;
+}
+
+.icon-arrow {
+  transition: transform var(--transition);
+}
+
+.button:hover .icon-arrow,
+.wish-card__open:hover .icon-arrow {
+  transform: translateX(3px);
+}
+
+.back-link:hover .icon-arrow,
+.button:hover .lucide-arrow-left {
+  transform: translateX(-3px);
+}
+
+.nav-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.back-link svg {
+  width: 16px;
+  height: 16px;
+}
+
+.footer-share svg {
+  width: 16px;
+  height: 16px;
+}
+
+.principle__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.personal-flow__arrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+.visitor-count__icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.visitor-privacy-note svg {
+  width: 16px;
+  height: 16px;
+}
+
+.privacy-note__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.wish-card__open svg {
+  width: 15px;
+  height: 15px;
+}
+
+.dialog-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.confirm-card__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.paused-banner__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.wish-success__icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+.empty-state__icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.countdown__celebration svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.countdown__celebration svg:nth-child(2) {
+  width: 16px;
+  height: 16px;
+}
+
+.countdown__celebration svg:nth-child(3) {
+  width: 12px;
+  height: 12px;
+}
+
+/* Option selection controls */
+.option-input {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  width: auto;
+  height: auto;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option-card__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(234, 242, 248, 0.24);
+  border-radius: 50%;
+  color: var(--midnight);
+  opacity: 0;
+  transition:
+    opacity var(--transition),
+    background var(--transition),
+    border-color var(--transition);
+}
+
+.option-card__check::after {
+  content: none;
+}
+
+.option-card__check svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.6;
+}
+
+.option-card.is-selected .option-card__check,
+.option-card:has(input:checked) .option-card__check,
+.note-style-option.is-selected .option-card__check,
+.note-style-option:has(input:checked) .option-card__check {
+  opacity: 1;
+  background: var(--champagne);
+  border-color: var(--champagne);
+  color: var(--midnight);
+}
+
+.note-style-option .option-card__check {
+  top: 6px;
+  right: 6px;
+  width: 16px;
+  height: 16px;
+}
+
+.note-style-option .option-card__check svg {
+  width: 10px;
+  height: 10px;
+}
+
+.visibility-option .option-card__check {
+  position: static;
+  flex: none;
+  opacity: 1;
+  color: var(--midnight);
+}
+
+.visibility-option .option-card__check svg {
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.visibility-option:has(input:checked) .option-card__check {
+  background: var(--champagne);
+  border-color: var(--champagne);
+}
+
+.visibility-option:has(input:checked) .option-card__check svg {
+  opacity: 1;
+}
+
+/* Touch targets */
+.brand {
+  min-height: 44px;
+}
+
+.nav-link {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  padding-block: 10px;
+}
+
+.nav-link--cta {
+  min-height: 44px;
+  padding: 10px 18px;
+}
+
+.button--compact {
+  min-height: 44px;
+  padding-inline: 18px;
+}
+
+.dialog-close {
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+}
+
+.back-link {
+  min-height: 44px;
+  padding-block: 4px;
+}
+
+button.back-link {
+  padding-block: 4px;
+}
+
+.footer-share {
+  min-height: 44px;
+  padding: 10px 16px;
+}
+
+.footer-links {
+  gap: 0;
+}
+
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.filter-tab {
+  min-height: 44px;
+  padding: 10px 16px;
+}
+
+.category-chip {
+  min-height: 44px;
+  padding: 10px 14px;
+}
+
+.wish-card__open {
+  min-height: 44px;
+  padding: 9px 14px;
+}
+
+.owner-overview-item__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 2px;
+}
+
+.owner-actions .button {
+  min-height: 46px;
+}
+
+/* Minimum legible text sizes (12px floor) */
+.eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+}
+
+.eyebrow::before,
+.eyebrow::after {
+  content: none;
+  display: none;
+}
+
+.demo-badge {
+  padding: 6px 11px;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+}
+
+.stage-label {
+  padding: 6px 11px;
+  background: rgba(7, 26, 51, 0.72);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.stage-caption__owner {
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+}
+
+.principle-card__label {
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+}
+
+.example-wish__meta {
+  font-size: 0.75rem;
+}
+
+.footer-heading {
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+}
+
+.field__required {
+  font-size: 0.75rem;
+}
+
+.field__count {
+  font-size: 0.75rem;
+}
+
+.option-card__name {
+  font-size: 0.8rem;
+  text-wrap: balance;
+}
+
+.option-card__description {
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.note-style-option__name {
+  font-size: 0.75rem;
+}
+
+.stat-card__label {
+  font-size: 0.75rem;
+}
+
+.wish-card__date {
+  font-size: 0.75rem;
+}
+
+.wish-card__status {
+  padding: 4px 9px;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+}
+
+.wish-card__category,
+.wish-card__style {
+  font-size: 0.75rem;
+}
+
+.wish-card__saved {
+  font-size: 0.75rem;
+}
+
+.wish-card__open {
+  font-size: 0.8rem;
+}
+
+.filter-tab span {
+  font-size: 0.75rem;
+}
+
+.real-chip {
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+.real-status-chip {
+  font-size: 0.75rem;
+}
+
+.real-wish-count small {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+.owner-overview-item__label {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+}
+
+.note-preview__category {
+  font-size: 0.75rem;
+}
+
+.note-preview__date {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+}
+
+.message-letter__category {
+  font-size: 0.75rem;
+}
+
+.message-letter__date {
+  font-size: 0.75rem;
+}
+
+.message-viewer__style {
+  font-size: 0.75rem;
+}
+
+.share-link-box__label {
+  font-size: 0.75rem;
+}
+
+.share-link-box__note {
+  font-size: 0.75rem;
+}
+
+.share-card__eyebrow {
+  font-size: 0.75rem;
+}
+
+.share-card__owner {
+  font-size: 0.75rem;
+}
+
+.share-card__link {
+  font-size: 0.75rem;
+}
+
+.story-card-caption {
+  font-size: 0.75rem;
+}
+
+.countdown__label {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+}
+
+.customize-preview__byline {
+  font-size: 0.75rem;
+}
+
+.creation-key-note,
+.creation-key-warning {
+  font-size: 0.75rem;
+}
+
+.owner-key-panel__warning {
+  font-size: 0.75rem;
+}
+
+.legal-body h3 {
+  font-size: 0.75rem;
+}
+
+/* Motion: hovered controls stay still; children may move */
+.button {
+  transition:
+    background var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    box-shadow var(--transition),
+    opacity var(--transition),
+    filter var(--transition);
+}
+
+.button--primary:hover {
+  transform: none;
+  filter: brightness(1.04);
+  box-shadow: 0 16px 36px rgba(217, 180, 106, 0.28);
+}
+
+.button--primary:hover svg {
+  transform: none;
+}
+
+.button--primary:hover .icon-arrow {
+  transform: translateX(3px);
+}
+
+.button--secondary:hover {
+  transform: none;
+  background: rgba(234, 242, 248, 0.1);
+  border-color: rgba(234, 242, 248, 0.4);
+}
+
+.button--danger:hover,
+.button--danger-ghost:hover {
+  transform: none;
+}
+
+.button:active {
+  transform: scale(0.985);
+}
+
+.button:disabled,
+.button[disabled] {
+  transform: none;
+  filter: none;
+}
+
+.nav-link--cta:hover,
+.nav-link--cta:focus-visible,
+.nav-link--cta.is-active {
+  transform: none;
+}
+
+.step-card:hover {
+  transform: none;
+}
+
+.option-card:hover,
+.note-style-option:hover {
+  transform: none;
+}
+
+.wish-card:hover {
+  transform: none;
+  box-shadow: 0 22px 46px rgba(2, 10, 22, 0.36);
+}
+
+.wish-card__open:hover {
+  transform: none;
+  opacity: 0.9;
+}
+
+/* Form polish */
+.field__input,
+.field__textarea {
+  font-size: 1rem;
+}
+
+.field__input::placeholder,
+.field__textarea::placeholder {
+  color: rgba(145, 169, 189, 0.82);
+}
+
+.wish-textarea::placeholder {
+  color: rgba(16, 43, 70, 0.62);
+}
+
+/* Homepage rhythm */
+.hero {
+  padding-block: clamp(36px, 5vw, 64px) clamp(28px, 4vw, 48px);
+}
+
+.hero__title {
+  margin: 0 auto 20px;
+  font-size: clamp(3.2rem, 6.6vw, 6.1rem);
+  line-height: 0.94;
+}
+
+.hero__description {
+  max-width: 700px;
+  margin-bottom: 28px;
+  line-height: 1.7;
+}
+
+.hero__art {
+  max-width: 880px;
+  margin-top: clamp(14px, 2.4vw, 26px);
+}
+
+.section {
+  padding-block: clamp(64px, 7vw, 96px);
+}
+
+.section-heading {
+  margin-bottom: clamp(32px, 4vw, 48px);
+}
+
+.section-title {
+  margin: 0 0 16px;
+  font-size: clamp(2.3rem, 4.4vw, 3.6rem);
+  line-height: 1.04;
+}
+
+.app-title {
+  margin: 8px 0 10px;
+  font-size: clamp(2.4rem, 4.4vw, 3.8rem);
+  line-height: 1;
+}
+
+.app-title--visitor {
+  max-width: 15ch;
+  font-size: clamp(2.4rem, 4.4vw, 3.8rem);
+}
+
+.countdown-panel {
+  padding: clamp(20px, 3vw, 30px) clamp(16px, 3vw, 32px);
+}
+
+.countdown__title {
+  margin: 0 0 8px;
+}
+
+.countdown__timer {
+  margin-top: clamp(16px, 2.5vw, 22px);
+}
+
+/* Bottle Studio */
+.studio-header,
+.wish-header {
+  margin-bottom: 24px;
+}
+
+.wish-header > .demo-badge {
+  margin-top: 0;
+}
+
+.studio-header__meta {
+  gap: 6px;
+}
+
+.studio-grid {
+  gap: 24px;
+}
+
+.studio-panel,
+.compose-card {
+  padding: clamp(20px, 2.6vw, 28px);
+}
+
+.studio-section + .studio-section {
+  margin-top: 24px;
+  padding-top: 22px;
+}
+
+.studio-section__head {
+  margin-bottom: 14px;
+}
+
+.studio-step {
+  font-size: 0.95rem;
+}
+
+.studio-section__head h2 {
+  font-size: 1.45rem;
+}
+
+.option-grid {
+  gap: 8px;
+}
+
+.option-card,
+.note-style-option {
+  min-height: 92px;
+  gap: 7px;
+  padding: 12px 8px;
+}
+
+.option-card--atmosphere {
+  min-height: 0;
+  padding: 10px 12px;
+}
+
+.option-card--atmosphere .option-card__text {
+  padding-right: 18px;
+}
+
+.studio-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+}
+
+.studio-actions .button {
+  width: 100%;
+  padding-inline: 16px;
+}
+
+.studio-actions #creator-submit {
+  grid-column: 1 / -1;
+}
+
+.studio-actions .button--ghost {
+  border-color: transparent;
+}
+
+.studio-preview .bottle-stage {
+  min-height: 560px;
+}
+
+.studio-preview__hint {
+  font-size: 0.8rem;
+}
+
+.bottle-stage {
+  min-height: 520px;
+  padding: 20px;
+}
+
+.bottle-stage__top {
+  top: 16px;
+  right: 16px;
+  left: 16px;
+}
+
+.bottle-stage__art {
+  padding-top: 22px;
+}
+
+/* Owner dashboard */
+.owner-header {
+  gap: 20px;
+  margin-bottom: 18px;
+}
+
+.owner-header .app-title {
+  font-size: clamp(2.3rem, 4vw, 3.4rem);
+}
+
+.owner-header__meta {
+  margin-bottom: 6px;
+}
+
+.owner-header__byline {
+  margin-bottom: 8px;
+}
+
+.owner-header__intro {
+  line-height: 1.65;
+}
+
+.owner-header__aside {
+  max-width: 280px;
+}
+
+.owner-header__aside .demo-note {
+  text-align: right;
+}
+
+.owner-layout {
+  gap: 20px;
+}
+
+.owner-stage-wrap .bottle-stage {
+  min-height: 560px;
+}
+
+.owner-summary {
+  gap: 12px;
+}
+
+.owner-note-card {
+  padding: 16px 18px;
+}
+
+.owner-note-card__title {
+  color: var(--moonlight);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.owner-note-card__text {
+  margin-top: 6px;
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+.owner-overview-card {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+}
+
+.owner-overview-card__head {
+  margin-bottom: 12px;
+}
+
+.owner-overview-card__title {
+  margin-top: 0;
+  font-size: clamp(1.3rem, 2vw, 1.55rem);
+}
+
+.owner-overview-grid {
+  gap: 8px;
+}
+
+.owner-overview-item {
+  padding: 10px 12px;
+}
+
+.owner-overview-item__value {
+  font-size: 0.86rem;
+}
+
+.stats-grid {
+  gap: 8px;
+}
+
+.stat-card {
+  padding: 12px;
+}
+
+.stat-card__value {
+  font-size: 1.9rem;
+}
+
+.owner-actions {
+  gap: 8px;
+}
+
+.owner-actions .button {
+  gap: 7px;
+  padding-inline: 12px;
+  font-size: 0.84rem;
+}
+
+.owner-actions .button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.owner-key-panel {
+  padding: 16px 18px;
+}
+
+.owner-key-panel__title {
+  color: var(--moonlight);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.owner-key-panel__copy {
+  margin-top: 6px;
+}
+
+.wish-collection {
+  margin-top: clamp(36px, 5vw, 56px);
+}
+
+.wish-collection__head {
+  margin-bottom: 20px;
+}
+
+.wish-collection__head .section-title {
+  margin-bottom: 10px;
+}
+
+.wish-card {
+  gap: 10px;
+  padding: 18px 18px 14px;
+}
+
+.wish-card__excerpt {
+  font-size: 1.2rem;
+}
+
+/* Visitor view */
+.visitor-hero {
+  gap: clamp(24px, 4vw, 48px);
+}
+
+.visitor-hero__meta {
+  margin-bottom: 10px;
+}
+
+.visitor-from {
+  margin-bottom: 8px;
+}
+
+.visitor-title {
+  margin-bottom: 10px;
+}
+
+.visitor-description {
+  margin: 14px 0 20px;
+}
+
+.visitor-count {
+  margin-top: 18px;
+}
+
+.visitor-privacy-note {
+  margin-top: 14px;
+}
+
+.visitor-hero__stage .bottle-stage {
+  min-height: 540px;
+}
+
+.visitor-steps {
+  margin-top: clamp(36px, 5vw, 56px);
+  padding-top: 24px;
+}
+
+.visitor-step h2 {
+  font-size: 1.35rem;
+}
+
+/* Wish composer */
+.wish-layout {
+  gap: 24px;
+}
+
+.wish-preview {
+  gap: 14px;
+}
+
+.wish-preview__card {
+  padding: 18px;
+}
+
+.wish-preview__head {
+  margin-bottom: 12px;
+}
+
+.wish-preview__title {
+  color: var(--moonlight);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.wish-context {
+  padding: 12px 14px;
+}
+
+.wish-context__copy {
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.wish-form__actions {
+  margin-top: 20px;
+}
+
+/* Dialogs & share */
+.dialog-card {
+  padding: clamp(22px, 3vw, 32px);
+}
+
+.preview-modal__content h2,
+.share-modal__content h2,
+.privacy-card h2,
+.legal-card h2,
+.owner-key-card h2,
+.confirm-card h2 {
+  margin-top: 0;
+}
+
+.share-modal__grid {
+  align-items: center;
+  gap: 24px;
+}
+
+.share-link-box {
+  margin-top: 16px;
+}
+
+.share-link-row input {
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+}
+
+.share-modal__actions {
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.share-modal__actions .button {
+  gap: 8px;
+  padding-inline: 12px;
+  font-size: 0.8rem;
+}
+
+.share-modal__actions .button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.share-instructions,
+.share-story-tip {
+  margin-top: 16px;
+  padding-top: 14px;
+}
+
+.share-instructions h3,
+.share-story-tip h3 {
+  margin-bottom: 6px;
+  font-size: 1.15rem;
+}
+
+.share-instructions ol,
+.share-story-tip p {
+  font-size: 0.84rem;
+}
+
+.message-viewer__head {
+  margin-bottom: 14px;
+}
+
+.message-viewer__head h2 {
+  margin-top: 0;
+}
+
+.message-viewer__context {
+  margin-top: 6px;
+  color: var(--champagne);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.message-viewer__actions {
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.toggle-row {
+  margin-top: 16px;
+}
+
+.privacy-readonly {
+  margin-top: 10px;
+}
+
+.wish-flight__copy h2,
+.wish-success h2 {
+  margin: 0 0 10px;
+}
+
+/* Toast with status icon */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.toast .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.toast[data-tone="success"] .icon {
+  color: var(--success);
+}
+
+.toast[data-tone="error"] .icon {
+  color: var(--danger-strong);
+}
+
+/* Responsive refinements */
+@media (max-width: 980px) {
+  .studio-preview .bottle-stage,
+  .owner-stage-wrap .bottle-stage,
+  .visitor-hero__stage .bottle-stage {
+    min-height: 480px;
+  }
+
+  .customize-preview .bottle-stage {
+    min-height: 340px;
+  }
+}
+
+@media (max-width: 640px) {
+  .studio-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .studio-actions #creator-submit {
+    grid-column: auto;
+  }
+
+  .owner-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .owner-actions__wide {
+    grid-column: auto;
+  }
+
+  .filter-tab {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  .wish-card__open {
+    min-height: 44px;
+    padding: 9px 14px;
+  }
+
+  .category-chip {
+    min-height: 44px;
+    padding: 10px 13px;
+  }
+
+  .dialog-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .option-grid--colors,
+  .option-grid--decorations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .option-grid--three {
+    grid-template-columns: 1fr;
+  }
+
+  .option-card--stopper {
+    flex-direction: row;
+    min-height: 0;
+    padding: 10px 12px;
+    text-align: left;
+  }
+
+  .option-card--stopper .option-card__text {
+    align-items: flex-start;
+  }
+
+  .option-grid--atmospheres {
+    grid-template-columns: 1fr;
+  }
+
+  .note-style-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .personal-flow {
+    grid-template-columns: 1fr;
+  }
+
+  .share-link-row {
+    flex-direction: column;
+  }
+
+  .share-link-row .button {
+    width: 100%;
+  }
+
+  .message-viewer__actions {
+    flex-direction: column;
+  }
+
+  .message-viewer__actions .button {
+    width: 100%;
+  }
+
+  .dialog-actions {
+    flex-direction: column-reverse;
+  }
+
+  .dialog-actions .button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .brand {
+    font-size: 1.35rem;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  .hero {
+    padding-top: 28px;
+  }
+
+  .hero__title {
+    margin-bottom: 16px;
+    font-size: clamp(2.85rem, 13vw, 4rem);
+  }
+
+  .hero__note {
+    font-size: 0.78rem;
+  }
+
+  .section-title {
+    font-size: clamp(2.1rem, 10.5vw, 2.9rem);
+  }
+
+  .app-title {
+    font-size: clamp(2.15rem, 10.5vw, 2.9rem);
+  }
+
+  .app-title--visitor {
+    font-size: clamp(2.25rem, 11vw, 3.1rem);
+  }
+
+  .bottle-stage {
+    min-height: 420px;
+    padding: 16px;
+  }
+
+  .studio-preview .bottle-stage,
+  .owner-stage-wrap .bottle-stage,
+  .visitor-hero__stage .bottle-stage {
+    min-height: 420px;
+  }
+
+  .bottle-stage__top {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+  }
+
+  .stage-label {
+    padding: 5px 9px;
+  }
+
+  .bottle-stage__caption {
+    padding: 12px 14px;
+  }
+
+  .stats-grid {
+    gap: 8px;
+  }
+
+  .stat-card {
+    padding: 12px 10px;
+  }
+
+  .stat-card__value {
+    font-size: 1.9rem;
+  }
+
+  .wish-card {
+    padding: 18px 16px 14px;
+  }
+
+  .wish-card__excerpt {
+    font-size: 1.18rem;
+  }
+
+  .note-style-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wish-context {
+    align-items: flex-start;
+  }
+
+  .wish-context__art {
+    width: 76px;
+    height: 76px;
+  }
+
+  .countdown-panel {
+    padding: 18px 12px;
+    border-radius: 20px;
+  }
+
+  .countdown__timer {
+    gap: 6px;
+  }
+
+  .countdown__unit {
+    gap: 4px;
+    padding: 12px 4px;
+    border-radius: 12px;
+  }
+
+  .countdown__label {
+    letter-spacing: 0.06em;
+  }
+
+  .owner-header__aside .demo-note {
+    text-align: left;
+  }
+}
+
+@media (max-width: 380px) {
+  .option-grid--colors,
+  .option-grid--decorations {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .share-card {
+    width: min(100%, 260px);
+    padding: 18px;
+  }
+
+  .share-card__title {
+    font-size: 1.4rem;
+  }
+
+  .countdown__value {
+    font-size: 1.55rem;
+  }
+
+  .countdown__label {
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
   }
 }

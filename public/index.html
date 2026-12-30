@@ -29,6 +29,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/lucide-1.96.0.min.js" defer></script>
   <script type="module" src="/app.js"></script>
 </head>
 <body data-view="home">
@@ -53,8 +54,7 @@
       </a>
 
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open menu">
-        <span class="nav-toggle__bar"></span>
-        <span class="nav-toggle__bar"></span>
+        <i data-lucide="menu" class="icon icon--nav" aria-hidden="true"></i>
       </button>
 
       <nav class="primary-nav-wrap" aria-label="Primary">
@@ -73,7 +73,6 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="container">
           <div class="hero__content" data-reveal>
-            <p class="eyebrow eyebrow--center">New Year 2027 Edition</p>
             <h1 class="hero__title" id="hero-title">
               <span class="hero__title-line">A new year.</span>
               <span class="hero__title-line">A thousand <em>wishes.</em></span>
@@ -82,7 +81,7 @@
             <div class="hero__actions">
               <a class="button button--primary" href="#/create">
                 <span>Create Your Bottle</span>
-                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <i data-lucide="arrow-right" class="icon icon-arrow" aria-hidden="true"></i>
               </a>
               <a class="button button--secondary" href="#how-it-works">
                 <span>How It Works</span>
@@ -98,7 +97,6 @@
         <div class="container">
           <div class="countdown-panel" id="new-year-countdown" data-state="counting" data-target="2027-01-01T00:00:00+08:00" data-timezone="Asia/Manila">
             <div class="countdown-panel__glow" aria-hidden="true"></div>
-            <p class="eyebrow eyebrow--center">New Year 2027 · Asia/Manila</p>
             <div class="countdown__heading" aria-live="polite">
               <h2 class="countdown__title" id="countdown-title">Counting down to 2027</h2>
               <p class="countdown__subtitle" id="countdown-subtitle">New Year begins January 1, 2027 at 12:00 AM in Asia/Manila (UTC+8).</p>
@@ -122,9 +120,9 @@
               </div>
             </div>
             <div class="countdown__celebration" id="countdown-celebration" hidden aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5l2.1 5.4 5.4 2.1-5.4 2.1L12 17.5l-2.1-5.4L4.5 10l5.4-2.1z" fill="currentColor"/></svg>
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5l2.1 5.4 5.4 2.1-5.4 2.1L12 17.5l-2.1-5.4L4.5 10l5.4-2.1z" fill="currentColor" opacity=".7"/></svg>
-              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5l2.1 5.4 5.4 2.1-5.4 2.1L12 17.5l-2.1-5.4L4.5 10l5.4-2.1z" fill="currentColor" opacity=".5"/></svg>
+              <i data-lucide="sparkle" class="icon" aria-hidden="true"></i>
+              <i data-lucide="sparkle" class="icon" aria-hidden="true"></i>
+              <i data-lucide="sparkle" class="icon" aria-hidden="true"></i>
             </div>
           </div>
         </div>
@@ -133,7 +131,6 @@
       <section class="section how-it-works" id="how-it-works" aria-labelledby="how-title">
         <div class="container">
           <div class="section-heading section-heading--center" data-reveal>
-            <p class="eyebrow eyebrow--center">How WAVELY works</p>
             <h2 class="section-title" id="how-title">Three small steps to send a wish.</h2>
             <p class="section-copy">One bottle, one link, and a place for the words people might not think to say out loud.</p>
           </div>
@@ -165,7 +162,6 @@
         <div class="container">
           <div class="about__grid">
             <div class="about__copy" data-reveal>
-              <p class="eyebrow">About WAVELY</p>
               <h2 class="section-title" id="about-title">A personal bottle, <em>not a public feed.</em></h2>
               <p>WAVELY is a small New Year keepsake, inspired by the simple ritual of writing a wish and sending it out to sea. It is not a social network — there are no followers, public profiles, or endless feeds.</p>
               <p>Every bottle belongs to one person. You create it, share one private link with the people you choose, and keep the wishes they send inside it.</p>
@@ -176,7 +172,7 @@
               <ul class="principles">
                 <li class="principle">
                   <span class="principle__icon" aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false"><circle cx="10" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 16.5c.7-3 2.7-4.5 5.5-4.5s4.8 1.5 5.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    <i data-lucide="user-round" class="icon" aria-hidden="true"></i>
                   </span>
                   <div>
                     <h3>One owner.</h3>
@@ -185,7 +181,7 @@
                 </li>
                 <li class="principle">
                   <span class="principle__icon" aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false"><path d="M8.2 11.8 11.8 8.2M7.2 7.2l-1.5 1.5a3 3 0 0 0 4.2 4.2l1.5-1.5M12.8 12.8l1.5-1.5a3 3 0 0 0-4.2-4.2l-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    <i data-lucide="link-2" class="icon" aria-hidden="true"></i>
                   </span>
                   <div>
                     <h3>One link.</h3>
@@ -194,7 +190,7 @@
                 </li>
                 <li class="principle">
                   <span class="principle__icon" aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false"><rect x="4" y="9" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="13" r="1.2" fill="currentColor"/></svg>
+                    <i data-lucide="lock" class="icon" aria-hidden="true"></i>
                   </span>
                   <div>
                     <h3>No public feed.</h3>
@@ -210,17 +206,17 @@
               <span class="personal-flow__number">01</span>
               <div><h3>You create a bottle</h3><p>Choose its glass, stopper, decorations, and atmosphere.</p></div>
             </div>
-            <span class="personal-flow__arrow" aria-hidden="true">→</span>
+            <span class="personal-flow__arrow" aria-hidden="true"><i data-lucide="arrow-right" class="icon" aria-hidden="true"></i></span>
             <div class="personal-flow__step">
               <span class="personal-flow__number">02</span>
               <div><h3>You share one link</h3><p>Only the people you invite can open your bottle.</p></div>
             </div>
-            <span class="personal-flow__arrow" aria-hidden="true">→</span>
+            <span class="personal-flow__arrow" aria-hidden="true"><i data-lucide="arrow-right" class="icon" aria-hidden="true"></i></span>
             <div class="personal-flow__step">
               <span class="personal-flow__number">03</span>
               <div><h3>Friends leave wishes</h3><p>They write, sign their name, and fold a note into your bottle.</p></div>
             </div>
-            <span class="personal-flow__arrow" aria-hidden="true">→</span>
+            <span class="personal-flow__arrow" aria-hidden="true"><i data-lucide="arrow-right" class="icon" aria-hidden="true"></i></span>
             <div class="personal-flow__step">
               <span class="personal-flow__number">04</span>
               <div><h3>Only you read them</h3><p>Open each wish when you’re ready. No public feed, ever.</p></div>
@@ -243,7 +239,6 @@
           </div>
 
           <div class="example-content" data-reveal>
-            <p class="eyebrow">A glimpse inside</p>
             <h2 class="section-title" id="example-title">Wishes that found <em>their way.</em></h2>
             <p class="section-copy">This is what a bottle looks like when the people you love leave a little of themselves inside. Each note is signed, kept personal, and meant for the owner’s eyes.</p>
 
@@ -284,7 +279,6 @@
         <div class="container">
           <div class="cta-panel" data-reveal>
             <div class="cta-panel__glow" aria-hidden="true"></div>
-            <p class="eyebrow eyebrow--center">Your turn</p>
             <h2 class="section-title" id="cta-title">Your 2027 bottle is waiting.</h2>
             <p class="section-copy">A few clicks to create it. One link to share it. A whole year of wishes to keep.</p>
             <div class="cta-panel__actions">
@@ -313,12 +307,7 @@
           <p class="footer-tagline">Let your wishes find their way.</p>
           <p class="footer-copy">A New Year 2027 keepsake for the people you carry with you.</p>
           <button class="footer-share" type="button" data-share-page>
-            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-              <circle cx="15" cy="4.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
-              <circle cx="5" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
-              <circle cx="15" cy="15.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
-              <path d="m7 9 6-3.4M7 11l6 3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
+            <i data-lucide="share-2" class="icon" aria-hidden="true"></i>
             <span>Share WAVELY</span>
           </button>
         </div>
@@ -352,7 +341,7 @@
   <dialog class="app-dialog app-dialog--wide preview-dialog" id="preview-dialog" aria-labelledby="preview-dialog-title">
     <div class="dialog-card preview-modal">
       <button class="dialog-close" type="button" data-close-dialog aria-label="Close bottle preview">
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
       </button>
       <div class="preview-modal__grid">
         <div class="bottle-stage atmosphere--midnight" id="preview-stage">
@@ -363,7 +352,6 @@
           <div class="bottle-stage__art" id="preview-stage-art"></div>
         </div>
         <div class="preview-modal__content">
-          <p class="eyebrow">A peek at your bottle</p>
           <h2 id="preview-dialog-title">This is how your bottle will greet visitors.</h2>
           <p class="preview-modal__owner" id="preview-owner"></p>
           <h3 id="preview-title"></h3>
@@ -381,12 +369,11 @@
     <dialog class="app-dialog app-dialog--wide share-dialog" id="share-dialog" aria-labelledby="share-dialog-title">
     <div class="dialog-card share-modal">
       <button class="dialog-close" type="button" data-close-dialog aria-label="Close share dialog">
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
       </button>
       <div class="share-modal__grid">
         <div class="share-card-preview" id="share-card-preview"></div>
         <div class="share-modal__content">
-          <p class="eyebrow">Share your bottle</p>
           <h2 id="share-dialog-title">Let the wishes find their way.</h2>
           <p class="share-bottle-meta" id="share-bottle-meta"></p>
           <p class="share-modal__copy" id="share-dialog-copy">Send this link to the people you love. They don’t need an account — just a name and a wish.</p>
@@ -395,16 +382,16 @@
             <label class="share-link-box__label" for="share-link-input">Your bottle link</label>
             <div class="share-link-row">
               <input id="share-link-input" type="text" readonly aria-label="Bottle link">
-              <button class="button button--primary button--compact" id="share-copy-button" type="button">Copy Link</button>
+              <button class="button button--primary button--compact" id="share-copy-button" type="button"><i data-lucide="copy" class="icon" aria-hidden="true"></i><span>Copy Link</span></button>
             </div>
             <p class="share-link-box__note" id="share-link-note">Anyone with this link can open your bottle. Your owner key is never included.</p>
           </div>
 
           <div class="share-modal__actions">
-            <button class="button button--secondary button--compact" id="share-native-button" type="button">Share via Device</button>
-            <button class="button button--ghost button--compact" id="share-caption-button" type="button">Copy Caption</button>
-            <button class="button button--secondary button--compact" id="share-story-download" type="button">Download Story Card</button>
-            <button class="button button--ghost button--compact" id="share-story-regenerate" type="button">Refresh Preview</button>
+            <button class="button button--secondary button--compact" id="share-native-button" type="button"><i data-lucide="share-2" class="icon" aria-hidden="true"></i><span>Share via Device</span></button>
+            <button class="button button--secondary button--compact" id="share-caption-button" type="button"><i data-lucide="copy" class="icon" aria-hidden="true"></i><span>Copy Caption</span></button>
+            <button class="button button--secondary button--compact" id="share-story-download" type="button"><i data-lucide="download" class="icon" aria-hidden="true"></i><span>Download Story Card</span></button>
+            <button class="button button--secondary button--compact" id="share-story-regenerate" type="button"><i data-lucide="refresh-cw" class="icon" aria-hidden="true"></i><span>Refresh Preview</span></button>
           </div>
 
           <div class="share-instructions">
@@ -428,11 +415,11 @@
   <dialog class="app-dialog app-dialog--medium message-dialog" id="message-dialog" aria-labelledby="message-dialog-title">
     <div class="dialog-card message-viewer">
       <button class="dialog-close" type="button" data-close-dialog aria-label="Close message">
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
       </button>
       <div class="message-viewer__head">
-        <p class="eyebrow">A wish for you</p>
         <h2 id="message-dialog-title">Open a note from your bottle.</h2>
+        <p class="message-viewer__context" id="message-dialog-eyebrow">A wish for you</p>
       </div>
       <div class="message-viewer__stage">
         <article class="message-letter note-style--classic" id="message-letter">
@@ -460,9 +447,8 @@
   <dialog class="app-dialog app-dialog--narrow privacy-dialog" id="privacy-dialog" aria-labelledby="privacy-dialog-title">
     <div class="dialog-card privacy-card">
       <button class="dialog-close" type="button" data-close-dialog aria-label="Close privacy settings">
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
       </button>
-      <p class="eyebrow">Privacy settings</p>
       <h2 id="privacy-dialog-title">Your bottle, your circle.</h2>
       <p class="privacy-card__copy">Your bottle is personal by design. It is never listed in a public feed or discovery page.</p>
 
@@ -477,7 +463,7 @@
 
       <div class="privacy-readonly">
         <span class="privacy-readonly__icon" aria-hidden="true">
-          <svg viewBox="0 0 20 20" focusable="false"><rect x="4" y="9" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="13" r="1.2" fill="currentColor"/></svg>
+          <i data-lucide="lock" class="icon" aria-hidden="true"></i>
         </span>
         <div><strong>Who can read wishes</strong><p>Only you, the bottle owner.</p></div>
       </div>
@@ -491,9 +477,8 @@
   <dialog class="app-dialog app-dialog--medium legal-dialog" id="legal-dialog" aria-labelledby="legal-dialog-title">
     <div class="dialog-card legal-card">
       <button class="dialog-close" type="button" data-close-dialog aria-label="Close policy">
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <i data-lucide="x" class="icon" aria-hidden="true"></i>
       </button>
-      <p class="eyebrow">WAVELY policies</p>
       <h2 id="legal-dialog-title">Privacy</h2>
       <div class="legal-body" id="legal-dialog-body"></div>
       <div class="dialog-actions">
@@ -504,8 +489,9 @@
 
   <dialog class="app-dialog app-dialog--narrow confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-copy">
     <div class="dialog-card confirm-card">
-      <div class="confirm-card__icon" aria-hidden="true">!</div>
-      <p class="eyebrow">Please confirm</p>
+      <div class="confirm-card__icon" aria-hidden="true">
+        <i data-lucide="triangle-alert" class="icon" aria-hidden="true"></i>
+      </div>
       <h2 id="confirm-title">Are you sure?</h2>
       <p id="confirm-copy"></p>
       <div class="dialog-actions">
@@ -519,7 +505,6 @@
     <div class="wish-flight__backdrop" aria-hidden="true"></div>
     <div class="wish-flight__stage" role="status" aria-live="polite">
       <div class="wish-flight__copy" id="wish-flight-copy">
-        <p class="eyebrow eyebrow--center">Folding your wish</p>
         <h2 id="wish-flight-title">A little note, on its way.</h2>
         <p id="wish-flight-text">Watch your words fold into a paper note and drift toward the bottle.</p>
       </div>
@@ -539,9 +524,8 @@
       </div>
       <div class="wish-success" id="wish-success" hidden>
         <div class="wish-success__icon" aria-hidden="true">
-          <svg viewBox="0 0 32 32" focusable="false"><path d="M16 4l2.8 7.2L26 14l-7.2 2.8L16 24l-2.8-7.2L6 14l7.2-2.8z" fill="currentColor"/></svg>
+          <i data-lucide="sparkles" class="icon" aria-hidden="true"></i>
         </div>
-        <p class="eyebrow eyebrow--center">Wish folded</p>
         <h2 id="wish-success-title">Your wish is on its way.</h2>
         <p id="wish-success-text">In this frontend demo, your wish has been added to the bottle preview. Nothing was sent to a server.</p>
         <div class="wish-success__actions">

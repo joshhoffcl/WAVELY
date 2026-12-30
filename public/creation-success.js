@@ -3,11 +3,12 @@ import {
   OWNER_KEY_BACKUP_WARNING,
   downloadOwnerKeyBackup,
 } from "./owner-key.js";
+import { iconMarkup, refreshIcons } from "./icons.js";
 import { buildBottleUrl, copyText, openShareDialog } from "./share.js";
 import { escapeHtml, showToast } from "./ui.js";
 
 function arrowIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return iconMarkup("arrow-right", "icon-arrow");
 }
 
 function renderSuccessArt(container, bottle) {
@@ -45,16 +46,15 @@ export function renderCreationSuccess(
       <div class="creation-success__hero">
         <div class="creation-success__copy">
           <a class="back-link" href="#/">
-            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            ${iconMarkup("arrow-left", "icon-arrow")}
             Back to home
           </a>
-          <p class="eyebrow">Bottle created · New Year 2027</p>
           <h1 class="app-title">Your bottle is ready for 2027.</h1>
           <p class="app-subtitle">“${escapeHtml(bottle.title)}” by ${escapeHtml(bottle.ownerName)} is saved. Share its link with the people you love.</p>
           <div class="creation-success__actions">
-            <a class="button button--primary" href="/b/${escapeHtml(bottle.id)}" id="creation-open-bottle">Open My Bottle ${arrowIcon()}</a>
-            <button class="button button--secondary" type="button" id="creation-share">Share My Bottle</button>
-            <button class="button button--ghost" type="button" id="creation-another">Create Another</button>
+            <a class="button button--primary" href="/b/${escapeHtml(bottle.id)}" id="creation-open-bottle"><span>Open My Bottle</span> ${arrowIcon()}</a>
+            <button class="button button--secondary" type="button" id="creation-share">${iconMarkup("share-2")}<span>Share My Bottle</span></button>
+            <button class="button button--ghost" type="button" id="creation-another">${iconMarkup("plus")}<span>Create Another</span></button>
           </div>
         </div>
         <div class="creation-success__stage bottle-stage atmosphere--${escapeHtml(bottle.atmosphere)}">
@@ -69,25 +69,23 @@ export function renderCreationSuccess(
 
       <div class="creation-success__grid">
         <section class="creation-key-card" aria-labelledby="creation-link-title">
-          <p class="eyebrow">Shareable link</p>
           <h2 id="creation-link-title">One link for the people you love.</h2>
           <p class="creation-key-card__copy">Anyone with this link can open your bottle. Your owner key is never included in it.</p>
           <div class="share-link-row">
             <input id="creation-link-input" type="text" readonly value="${escapeHtml(link)}" aria-label="Shareable bottle link" spellcheck="false">
-            <button class="button button--primary button--compact" type="button" id="creation-copy-link">Copy Link</button>
+            <button class="button button--primary button--compact" type="button" id="creation-copy-link">${iconMarkup("copy")}<span>Copy Link</span></button>
           </div>
         </section>
 
         <section class="creation-key-card creation-key-card--key" aria-labelledby="creation-key-title">
-          <p class="eyebrow">Private owner key</p>
           <h2 id="creation-key-title">Save this key somewhere safe.</h2>
           <p class="creation-key-card__copy">This is the only time we’ll show it. Use it to manage your bottle on another device — never share it.</p>
           <div class="share-link-row">
             <input id="creation-key-input" type="text" readonly value="${escapeHtml(ownerKey)}" aria-label="Private owner key" spellcheck="false" autocomplete="off">
-            <button class="button button--secondary button--compact" type="button" id="creation-copy-key">Copy Key</button>
+            <button class="button button--secondary button--compact" type="button" id="creation-copy-key">${iconMarkup("copy")}<span>Copy Key</span></button>
           </div>
           <div class="creation-key-actions">
-            <button class="button button--secondary button--compact" type="button" id="creation-download-key">Download Key Backup</button>
+            <button class="button button--secondary button--compact" type="button" id="creation-download-key">${iconMarkup("download")}<span>Download Key Backup</span></button>
           </div>
           <p class="creation-key-note">${escapeHtml(savedKeyNote)}</p>
           <p class="creation-key-warning" id="creation-key-warning">${escapeHtml(OWNER_KEY_BACKUP_WARNING)}</p>
@@ -161,4 +159,5 @@ export function renderCreationSuccess(
 
   linkInput?.addEventListener("click", () => linkInput.select());
   keyInput?.addEventListener("click", () => keyInput.select());
+  refreshIcons(container);
 }

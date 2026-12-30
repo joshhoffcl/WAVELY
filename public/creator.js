@@ -13,6 +13,7 @@ import {
 import { createBottleArtwork, createOptionIcon } from "./art.js";
 import { ApiError, createBottle, describeApiError } from "./api.js";
 import { normalizeBottleFromApi, toApiAppearance } from "./bottle-model.js";
+import { iconMarkup, refreshIcons } from "./icons.js";
 import { renderCreationSuccess } from "./creation-success.js";
 import { saveOwnerKey } from "./owner-key.js";
 import {
@@ -35,13 +36,13 @@ function optionCards({ name, options, selected, kind, columns = "default", showD
             ? `<span class="atmosphere-swatch atmosphere-swatch--${escapeHtml(option.id)}" aria-hidden="true"></span>`
             : `<span class="option-icon">${createOptionIcon(kind, option.id)}</span>`;
       return `<label class="option-card option-card--${kind}${isSelected ? " is-selected" : ""}" data-option="${kind}" data-value="${escapeHtml(option.id)}">
-        <input class="sr-only" type="radio" name="${name}" value="${escapeHtml(option.id)}"${isSelected ? " checked" : ""}>
+        <input class="option-input" type="radio" name="${name}" value="${escapeHtml(option.id)}"${isSelected ? " checked" : ""}>
         ${visual}
         <span class="option-card__text">
           <span class="option-card__name">${escapeHtml(option.name)}</span>
           ${showDescription ? `<span class="option-card__description">${escapeHtml(option.description)}</span>` : ""}
         </span>
-        <span class="option-card__check" aria-hidden="true"></span>
+        <span class="option-card__check" aria-hidden="true">${iconMarkup("check")}</span>
       </label>`;
     })
     .join("");
@@ -168,10 +169,9 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
     <div class="studio-header">
       <div class="studio-header__copy">
         <a class="back-link" href="#/">
-          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          ${iconMarkup("arrow-left", "icon-arrow")}
           Back to home
         </a>
-        <p class="eyebrow">Bottle Studio · New Year 2027</p>
         <h1 class="app-title">${isEdit ? "Refine your bottle." : "Craft your bottle."}</h1>
         <p class="app-subtitle">Choose a look, write a few words, and watch your bottle take shape.</p>
       </div>
@@ -286,9 +286,8 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
 
         <div class="submit-error" id="creator-submit-error" role="alert" hidden></div>
         <div class="studio-actions">
-          <a class="button button--ghost" href="#/">Back</a>
-          <button class="button button--ghost" type="button" id="creator-reset">Reset Customization</button>
-          <button class="button button--secondary" type="button" id="creator-preview">Preview Bottle</button>
+          <button class="button button--ghost" type="button" id="creator-reset">${iconMarkup("rotate-ccw")}<span>Reset Customization</span></button>
+          <button class="button button--secondary" type="button" id="creator-preview">${iconMarkup("eye")}<span>Preview Bottle</span></button>
           <button class="button button--primary" type="submit" id="creator-submit">${isEdit ? "Update My Bottle" : "Create My Bottle"}</button>
         </div>
         <p class="demo-note demo-note--center">${isEdit ? "Frontend demo only — your bottle lives in this browser tab and is not saved to a server." : "Your bottle is stored securely. You’ll get a private owner key to manage it."}</p>
@@ -565,4 +564,5 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
   container.querySelector("#creator-preview").addEventListener("click", openPreview);
 
   syncAll();
+  refreshIcons(container);
 }

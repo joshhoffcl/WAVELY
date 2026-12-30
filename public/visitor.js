@@ -7,6 +7,7 @@ import {
   getState,
 } from "./demo.js";
 import { createBottleArtwork } from "./art.js";
+import { iconMarkup, refreshIcons } from "./icons.js";
 import {
   escapeHtml,
   navigate,
@@ -17,22 +18,21 @@ import {
 let flightTimer = null;
 
 function arrowIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return iconMarkup("arrow-right", "icon-arrow");
 }
 
 function lockIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="4.5" y="9" width="11" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="13" r="1.2" fill="currentColor"/></svg>`;
+  return iconMarkup("lock");
 }
 
 function starIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m10 2.5 2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2L2.5 8l5.2-.8z" fill="currentColor"/></svg>`;
+  return iconMarkup("star", "icon-star");
 }
 
 function renderVisitorLoading(container) {
   container.innerHTML = `<div class="container app-container">
     <div class="state-view loading-state" role="status" aria-live="polite">
       <div class="loading-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
-      <p class="eyebrow">Loading bottle</p>
       <h1 class="app-title">Finding this bottle…</h1>
       <p class="app-subtitle">Listening for the tide and checking for sealed notes.</p>
       <div class="skeleton-grid" aria-hidden="true">
@@ -52,7 +52,6 @@ function renderVisitorUnavailable(container) {
   container.innerHTML = `<div class="container app-container">
     <div class="state-view unavailable-state">
       <div class="state-view__art" aria-hidden="true">${createBottleArtwork({ notes: [], glow: 0.12, decorative: true, idPrefix: "wavely-visitor-unavailable" })}</div>
-      <p class="eyebrow">Bottle unavailable</p>
       <h1 class="app-title">This bottle has drifted out of reach.</h1>
       <p class="app-subtitle">The link may be incomplete, or the bottle may have been removed. You can always create a bottle of your own for 2027.</p>
       <div class="state-view__actions">
@@ -67,7 +66,6 @@ function renderVisitorPaused(container, bottle) {
   container.innerHTML = `<div class="container app-container">
     <div class="state-view paused-state">
       <div class="state-view__art state-view__art--small" aria-hidden="true">${createBottleArtwork({ color: bottle.color, stopper: bottle.stopper, decoration: bottle.decoration, atmosphere: bottle.atmosphere, notes: [], glow: 0.18, decorative: true, idPrefix: "wavely-visitor-paused" })}</div>
-      <p class="eyebrow">Wishes paused</p>
       <h1 class="app-title">This bottle is taking a little rest.</h1>
       <p class="app-subtitle">New wishes are temporarily paused. Please come back later.</p>
       <div class="state-view__actions">
@@ -115,7 +113,6 @@ function renderVisitorView(container, { stateOverride } = {}) {
     <div class="visitor-hero">
       <div class="visitor-hero__copy">
         <div class="visitor-hero__meta">
-          <span class="eyebrow">New Year 2027 Edition</span>
           <span class="demo-badge"><span class="demo-badge__dot"></span>Visitor view · demo</span>
         </div>
         <p class="visitor-from">A bottle from <strong>${escapeHtml(bottle.ownerName)}</strong></p>
@@ -184,13 +181,14 @@ function renderVisitorView(container, { stateOverride } = {}) {
     if (paused) return;
     navigate("#/wish");
   });
+  refreshIcons(container);
 }
 
 function categoryOptions(selected) {
   return CATEGORIES.map(
     (category) =>
       `<label class="category-chip${category.id === selected ? " is-selected" : ""}" data-category="${escapeHtml(category.id)}">
-        <input class="sr-only" type="radio" name="category" value="${escapeHtml(category.id)}"${category.id === selected ? " checked" : ""}>
+        <input class="option-input" type="radio" name="category" value="${escapeHtml(category.id)}"${category.id === selected ? " checked" : ""}>
         <span>${escapeHtml(category.name)}</span>
       </label>`,
   ).join("");
@@ -200,10 +198,10 @@ function noteStyleOptions(selected) {
   return NOTE_STYLES.map(
     (style) =>
       `<label class="note-style-option note-style--${escapeHtml(style.id)}${style.id === selected ? " is-selected" : ""}" data-note-style="${escapeHtml(style.id)}">
-        <input class="sr-only" type="radio" name="noteStyle" value="${escapeHtml(style.id)}"${style.id === selected ? " checked" : ""}>
+        <input class="option-input" type="radio" name="noteStyle" value="${escapeHtml(style.id)}"${style.id === selected ? " checked" : ""}>
         <span class="note-style-option__swatch" aria-hidden="true"><span></span><span></span></span>
         <span class="note-style-option__name">${escapeHtml(style.name)}</span>
-        <span class="option-card__check" aria-hidden="true"></span>
+        <span class="option-card__check" aria-hidden="true">${iconMarkup("check")}</span>
       </label>`,
   ).join("");
 }
@@ -266,10 +264,9 @@ function renderWishView(container, { stateOverride } = {}) {
     <div class="wish-header">
       <div>
         <a class="back-link" href="#/visitor">
-          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          ${iconMarkup("arrow-left", "icon-arrow")}
           Back to the bottle
         </a>
-        <p class="eyebrow">Leave a Wish · New Year 2027</p>
         <h1 class="app-title">Write a little wish.</h1>
         <p class="app-subtitle">For <strong>${escapeHtml(bottle.ownerName)}</strong>’s bottle, “${escapeHtml(bottle.title)}”. A few kind words can travel further than you think.</p>
       </div>
@@ -322,7 +319,7 @@ function renderWishView(container, { stateOverride } = {}) {
       <aside class="wish-preview" aria-label="Live note preview">
         <div class="wish-preview__card">
           <div class="wish-preview__head">
-            <p class="eyebrow">Live note preview</p>
+            <h2 class="wish-preview__title">Live preview</h2>
             <span class="stage-label stage-label--muted">New Year 2027</span>
           </div>
           <div class="note-preview note-style--${escapeHtml(draft.noteStyle)}" id="wish-note-preview">
@@ -344,8 +341,7 @@ function renderWishView(container, { stateOverride } = {}) {
         <div class="wish-context">
           <div class="wish-context__art" id="wish-context-art" aria-hidden="true"></div>
           <div>
-            <p class="eyebrow">Into the bottle</p>
-            <p>This wish will float into <strong>${escapeHtml(bottle.ownerName)}</strong>’s bottle.</p>
+            <p class="wish-context__copy">This wish will float into <strong>${escapeHtml(bottle.ownerName)}</strong>’s bottle.</p>
           </div>
         </div>
       </aside>
@@ -598,6 +594,7 @@ function renderWishView(container, { stateOverride } = {}) {
   updateCount();
   updatePreview();
   renderContextArt();
+  refreshIcons(container);
 }
 
 export function renderVisitor(container, options = {}) {

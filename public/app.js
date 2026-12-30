@@ -7,6 +7,7 @@ import {
 } from "./art.js";
 import { hideWishFlightOverlay, renderBottleView } from "./bottle.js";
 import { initCountdown } from "./countdown.js";
+import { iconMarkup, refreshIcons } from "./icons.js";
 import { LEGAL_CONTENT } from "./legal-content.js";
 import { initRealBottlePage } from "./real-bottle.js";
 import { initShare } from "./share.js";
@@ -100,6 +101,8 @@ function initNavigation() {
     header.classList.toggle("nav-open", open);
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    toggle.innerHTML = iconMarkup(open ? "x" : "menu", "icon icon--nav");
+    refreshIcons(toggle);
   };
 
   toggle.addEventListener("click", () => {
@@ -358,6 +361,7 @@ function renderRoute({ initial = false } = {}) {
   } else {
     const container = document.getElementById(`view-${route.view}`);
     renderBottleView(route.view, container, { query: route.query });
+    refreshIcons();
     setActiveSection(route.view === "create" ? "create" : "");
     window.scrollTo({ top: 0, behavior: "auto" });
     if (!initial) {
@@ -378,6 +382,7 @@ function init() {
   initGlobalDialogs();
   initLegalLinks();
   initShare({ onNotify: showToast });
+  refreshIcons();
 
   if (document.body.dataset.view === "bottle") {
     initRealBottlePage({ onNotify: showToast });

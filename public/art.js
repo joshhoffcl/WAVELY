@@ -648,7 +648,7 @@ export function createBottleArtwork(options = {}) {
         <g transform="translate(34 -112) rotate(12)">
           <path d="M 0 0 L 14 -8 L 34 4 L 34 34 L 14 42 L 0 30 Z" fill="#D9B46A" stroke="#F0D596" stroke-width="1.2"/>
           <circle cx="10" cy="6" r="2.2" fill="#071A33" opacity=".7"/>
-          <text x="17" y="26" text-anchor="middle" font-family="Manrope, sans-serif" font-size="10" font-weight="700" fill="#071A33" letter-spacing=".5">2027</text>
+          <text x="17" y="26" text-anchor="middle" font-family="Manrope, sans-serif" font-size="12" font-weight="700" fill="#071A33" letter-spacing=".1">2027</text>
         </g>
 
         ${createDecoration(decoration)}

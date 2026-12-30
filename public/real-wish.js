@@ -1,6 +1,7 @@
 import { createBottleArtwork } from "./art.js";
 import { describeMessageError, submitMessage } from "./api.js";
 import { CATEGORIES, NOTE_STYLES } from "./demo.js";
+import { iconMarkup, refreshIcons } from "./icons.js";
 import {
   MESSAGE_LIMITS,
   buildMessagePayload,
@@ -14,11 +15,11 @@ let flightTimer = null;
 let flightToken = 0;
 
 function arrowIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return iconMarkup("arrow-right", "icon-arrow");
 }
 
 function lockIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="4.5" y="9" width="11" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="13" r="1.2" fill="currentColor"/></svg>`;
+  return iconMarkup("lock");
 }
 
 export function hideRealWishFlight() {
@@ -38,7 +39,7 @@ function categoryOptions(selected) {
   return CATEGORIES.map(
     (category) =>
       `<label class="category-chip${category.id === selected ? " is-selected" : ""}" data-category="${escapeHtml(category.id)}">
-        <input class="sr-only" type="radio" name="category" value="${escapeHtml(category.id)}"${category.id === selected ? " checked" : ""}>
+        <input class="option-input" type="radio" name="category" value="${escapeHtml(category.id)}"${category.id === selected ? " checked" : ""}>
         <span>${escapeHtml(category.name)}</span>
       </label>`,
   ).join("");
@@ -48,10 +49,10 @@ function noteStyleOptions(selected) {
   return NOTE_STYLES.map(
     (style) =>
       `<label class="note-style-option note-style--${escapeHtml(style.id)}${style.id === selected ? " is-selected" : ""}" data-note-style="${escapeHtml(style.id)}">
-        <input class="sr-only" type="radio" name="noteStyle" value="${escapeHtml(style.id)}"${style.id === selected ? " checked" : ""}>
+        <input class="option-input" type="radio" name="noteStyle" value="${escapeHtml(style.id)}"${style.id === selected ? " checked" : ""}>
         <span class="note-style-option__swatch" aria-hidden="true"><span></span><span></span></span>
         <span class="note-style-option__name">${escapeHtml(style.name)}</span>
-        <span class="option-card__check" aria-hidden="true"></span>
+        <span class="option-card__check" aria-hidden="true">${iconMarkup("check")}</span>
       </label>`,
   ).join("");
 }
@@ -111,10 +112,9 @@ export function renderRealWishView(
     <div class="wish-header">
       <div>
         <button class="back-link" type="button" id="wish-back">
-          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          ${iconMarkup("arrow-left", "icon-arrow")}
           Back to the bottle
         </button>
-        <p class="eyebrow">Leave a Wish · New Year 2027</p>
         <h1 class="app-title">Write a little wish.</h1>
         <p class="app-subtitle">For <strong>${escapeHtml(bottle.ownerName)}</strong>’s bottle, “${escapeHtml(bottle.title)}”. A few kind words can travel further than you think.</p>
       </div>
@@ -170,7 +170,7 @@ export function renderRealWishView(
       <aside class="wish-preview" aria-label="Live note preview">
         <div class="wish-preview__card">
           <div class="wish-preview__head">
-            <p class="eyebrow">Live note preview</p>
+            <h2 class="wish-preview__title">Live preview</h2>
             <span class="stage-label stage-label--muted">New Year 2027</span>
           </div>
           <div class="note-preview note-style--${escapeHtml(NOTE_STYLES[0].id)}" id="wish-note-preview">
@@ -192,8 +192,7 @@ export function renderRealWishView(
         <div class="wish-context">
           <div class="wish-context__art" id="wish-context-art" aria-hidden="true"></div>
           <div>
-            <p class="eyebrow">Into the bottle</p>
-            <p>This wish will float into <strong>${escapeHtml(bottle.ownerName)}</strong>’s bottle.</p>
+            <p class="wish-context__copy">This wish will float into <strong>${escapeHtml(bottle.ownerName)}</strong>’s bottle.</p>
           </div>
         </div>
       </aside>
@@ -355,6 +354,9 @@ export function renderRealWishView(
     }
     submitButton.disabled = busy;
     submitButton.innerHTML = busy ? "Sending…" : `Send My Wish ${arrowIcon()}`;
+    if (!busy) {
+      refreshIcons(submitButton);
+    }
   };
 
   const applyServerErrors = (error) => {
@@ -574,4 +576,5 @@ export function renderRealWishView(
   updatePreview();
   syncSelections();
   renderContextArt();
+  refreshIcons(container);
 }

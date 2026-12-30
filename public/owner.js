@@ -15,6 +15,7 @@ import {
   toggleMessageSaved,
 } from "./demo.js";
 import { createBottleArtwork } from "./art.js";
+import { iconMarkup, refreshIcons, setIconLabel } from "./icons.js";
 import { openShareDialog } from "./share.js";
 import {
   closeDialog,
@@ -33,18 +34,17 @@ import {
 let activeMessageId = null;
 
 function starIcon() {
-  return `<svg class="icon-star" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m10 2.5 2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2L2.5 8l5.2-.8z" fill="currentColor"/></svg>`;
+  return iconMarkup("star", "icon-star");
 }
 
 function arrowIcon() {
-  return `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return iconMarkup("arrow-right", "icon-arrow");
 }
 
 function renderOwnerLoading(container) {
   container.innerHTML = `<div class="container app-container">
     <div class="state-view loading-state" role="status" aria-live="polite">
       <div class="loading-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
-      <p class="eyebrow">Loading bottle</p>
       <h1 class="app-title">Finding your bottle…</h1>
       <p class="app-subtitle">Listening for the tide and gathering your wishes.</p>
       <div class="skeleton-grid" aria-hidden="true">
@@ -64,7 +64,6 @@ function renderOwnerUnavailable(container) {
   container.innerHTML = `<div class="container app-container">
     <div class="state-view unavailable-state">
       <div class="state-view__art" aria-hidden="true">${createBottleArtwork({ notes: [], glow: 0.12, decorative: true, idPrefix: "wavely-unavailable" })}</div>
-      <p class="eyebrow">Bottle unavailable</p>
       <h1 class="app-title">This bottle has drifted out of reach.</h1>
       <p class="app-subtitle">The link may be incomplete, or the bottle may have been removed. If this is your bottle, check that you are in the same browser tab where you created it.</p>
       <div class="state-view__actions">
@@ -79,7 +78,6 @@ function renderOwnerNoBottle(container) {
   container.innerHTML = `<div class="container app-container">
     <div class="state-view no-bottle-state">
       <div class="state-view__art state-view__art--small" aria-hidden="true">${createBottleArtwork({ notes: [], glow: 0.12, decorative: true, idPrefix: "wavely-nobottle" })}</div>
-      <p class="eyebrow">No bottle yet</p>
       <h1 class="app-title">Your 2027 bottle hasn’t been created yet.</h1>
       <p class="app-subtitle">Start with a name, a title, and a look. You can preview everything before sharing it with anyone.</p>
       <div class="state-view__actions">
@@ -125,7 +123,6 @@ function renderOwnerView(container, { stateOverride } = {}) {
     <header class="owner-header">
       <div class="owner-header__copy">
         <div class="owner-header__meta">
-          <span class="eyebrow">New Year 2027 Edition</span>
           <span class="demo-badge"><span class="demo-badge__dot"></span>Owner view · demo</span>
         </div>
         <h1 class="app-title" id="owner-title">${escapeHtml(bottle.title)}</h1>
@@ -155,7 +152,7 @@ function renderOwnerView(container, { stateOverride } = {}) {
 
       <aside class="owner-summary">
         <div class="owner-note-card">
-          <p class="eyebrow">Your note to visitors</p>
+          <h2 class="owner-note-card__title">Note to visitors</h2>
           <p class="owner-note-card__text" id="owner-intro"></p>
         </div>
 
@@ -175,12 +172,12 @@ function renderOwnerView(container, { stateOverride } = {}) {
         </div>
 
         <div class="owner-actions">
-          <button class="button button--primary owner-actions__wide" type="button" id="owner-share">Share My Bottle</button>
-          <button class="button button--secondary" type="button" id="owner-customize">Customize Bottle</button>
-          <button class="button button--secondary" type="button" id="owner-view-messages">View Messages</button>
-          <button class="button button--secondary" type="button" id="owner-privacy">Privacy Settings</button>
-          <button class="button button--secondary" type="button" id="owner-pause">Pause New Messages</button>
-          <button class="button button--danger-ghost owner-actions__wide" type="button" id="owner-delete">Delete Bottle</button>
+          <button class="button button--primary owner-actions__wide" type="button" id="owner-share">${iconMarkup("share-2")}<span>Share My Bottle</span></button>
+          <button class="button button--secondary" type="button" id="owner-customize">${iconMarkup("palette")}<span>Customize Bottle</span></button>
+          <button class="button button--secondary" type="button" id="owner-view-messages">${iconMarkup("mail-open")}<span>View Messages</span></button>
+          <button class="button button--secondary" type="button" id="owner-privacy">${iconMarkup("lock")}<span>Privacy Settings</span></button>
+          <button class="button button--secondary" type="button" id="owner-pause">${iconMarkup("pause")}<span>Pause New Messages</span></button>
+          <button class="button button--danger-ghost owner-actions__wide" type="button" id="owner-delete">${iconMarkup("trash-2")}<span>Delete Bottle</span></button>
         </div>
         <p class="demo-note">These controls update the frontend demo only. No backend changes are saved.</p>
       </aside>
@@ -189,7 +186,6 @@ function renderOwnerView(container, { stateOverride } = {}) {
     <section class="wish-collection" id="owner-messages" aria-labelledby="owner-messages-title">
       <div class="wish-collection__head">
         <div>
-          <p class="eyebrow">Received wishes</p>
           <h2 class="section-title" id="owner-messages-title" tabindex="-1">Wishes that found their way.</h2>
           <p class="section-copy">Open a note to read it, save the ones you want to keep close, or remove a wish from this demo bottle.</p>
         </div>
@@ -253,12 +249,12 @@ function renderOwnerView(container, { stateOverride } = {}) {
 
     if (current.bottle?.paused) {
       pausedBanner.innerHTML = `<div class="paused-banner" role="status">
-        <span class="paused-banner__icon" aria-hidden="true">Ⅱ</span>
+        <span class="paused-banner__icon" aria-hidden="true">${iconMarkup("pause")}</span>
         <div class="paused-banner__copy">
           <strong>New wishes are paused.</strong>
           <p>Visitors can still see your bottle, but they can’t leave a wish right now.</p>
         </div>
-        <button class="button button--secondary button--compact" type="button" id="owner-resume-inline">Resume Messages</button>
+        <button class="button button--secondary button--compact" type="button" id="owner-resume-inline">${iconMarkup("play")}<span>Resume Messages</span></button>
       </div>`;
       pausedBanner.querySelector("#owner-resume-inline")?.addEventListener("click", () => {
         setPaused(false);
@@ -267,6 +263,7 @@ function renderOwnerView(container, { stateOverride } = {}) {
     } else {
       pausedBanner.innerHTML = "";
     }
+    refreshIcons(pausedBanner);
 
     const showDemoBanner = forcedEmpty || (current.isNewDemo && messages.length === 0);
     if (showDemoBanner) {
@@ -275,7 +272,7 @@ function renderOwnerView(container, { stateOverride } = {}) {
           <strong>${forcedEmpty ? "Previewing an empty bottle." : "Your new demo bottle is ready."}</strong>
           <p>${forcedEmpty ? "This is how your bottle looks before the first wish arrives." : "Share it, or load a few sample wishes to preview how a fuller bottle feels."}</p>
         </div>
-        <button class="button button--secondary button--compact" type="button" id="owner-load-samples">Load sample wishes</button>
+        <button class="button button--secondary button--compact" type="button" id="owner-load-samples">${iconMarkup("sparkles")}<span>Load sample wishes</span></button>
       </div>`;
       demoBanner.querySelector("#owner-load-samples")?.addEventListener("click", () => {
         forcedEmpty = false;
@@ -300,13 +297,13 @@ function renderOwnerView(container, { stateOverride } = {}) {
           `<button class="filter-tab${currentFilter === item.id ? " is-active" : ""}" type="button" data-filter="${item.id}" aria-pressed="${currentFilter === item.id}">${item.label} <span>${item.count}</span></button>`,
       )
       .join("");
+    refreshIcons(filters);
   };
 
   const renderEmptyState = (kind) => {
     if (kind === "all") {
       return `<div class="empty-state empty-state--wishes">
         <div class="empty-state__art" aria-hidden="true">${createBottleArtwork({ color: bottle.color, stopper: bottle.stopper, decoration: bottle.decoration, atmosphere: bottle.atmosphere, notes: [], glow: 0.15, decorative: true, idPrefix: "wavely-empty-wishes" })}</div>
-        <p class="eyebrow">A quiet bottle</p>
         <h3>Your bottle is waiting for its first wish.</h3>
         <p>Share your link and let the messages find their way to you.</p>
         <div class="empty-state__actions">
@@ -378,6 +375,7 @@ function renderOwnerView(container, { stateOverride } = {}) {
         </article>`;
       })
       .join("")}</div>`;
+    refreshIcons(messageList);
   };
 
   const refresh = () => {
@@ -389,13 +387,18 @@ function renderOwnerView(container, { stateOverride } = {}) {
       introElement.textContent = current.bottle.intro || "A quiet place for the wishes of 2027.";
     }
     if (pauseButton) {
-      pauseButton.textContent = current.bottle.paused ? "Resume Messages" : "Pause New Messages";
+      setIconLabel(
+        pauseButton,
+        current.bottle.paused ? "play" : "pause",
+        current.bottle.paused ? "Resume Messages" : "Pause New Messages",
+      );
     }
     renderStage();
     renderStats();
     renderBanners();
     renderFilters();
     renderMessageList();
+    refreshIcons(container);
   };
 
   const openMessageViewer = (id) => {

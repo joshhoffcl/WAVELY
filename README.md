@@ -628,7 +628,7 @@ For WAVELY’s New Year 2027 audience (countdown explicitly targets **Asia/Manil
 | Upstash production database is connected | **Verified** (Production) / **Requires owner action** (Preview staging) | `wavely-production` Upstash for Redis free plan, `sin1`, connected to Production; live CRUD/persistence passed. Separate staging DB unavailable on free Marketplace plan; configure paid/separate staging DB for Preview and never point Preview at production. |
 | Environment variables are configured | **Verified** (Production) / **Requires owner action** (Preview) | `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` added as Secrets to Production (mapped from Marketplace `KV_REST_API_URL`/`KV_REST_API_TOKEN`); Preview env intentionally unset until staging DB exists. |
 | Dynamic bottle routing works | **Verified** live | Live `/b/{ID}` 200 with absolute production metadata; deleted/missing bottle 404 unavailable page with noindex. |
-| API routes work | **Verified** live | 137 automated tests + 43/43 live API smoke checks against production Upstash. |
+| API routes work | **Verified** live | 146 automated tests + 43/43 live API smoke checks against production Upstash. |
 | HTTPS works | **Verified** | `https://wavely-offcl.vercel.app` 200; HSTS/CSP/COOP/security headers verified live; Vercel-managed certificate. |
 | Bottle creation works | **Verified** live | UI and API creation returned 201/unique 16-char ID/owner key/absolute share link; persisted in Upstash. |
 | Message submission works | **Verified** live | UI and API wish submission persisted in Upstash and appeared in owner inbox; 403 while paused. |
@@ -651,7 +651,7 @@ npm run preflight -- --repo-only
 
 Latest verified results in this workspace (Phase 7):
 
-- **`npm test`: 137 tests passed, 0 failed** across:
+- **`npm test`: 146 tests passed, 0 failed** across:
   - `tests/validation.test.js` — bottle schema/limits, message schema (7 categories, 5 appearances + aliases), required sender/content, anonymous/invisible rejection, 600-code-point limit, plain-text/XSS handling, status update validation, ID validators.
   - `tests/security.test.js` — IDs, owner keys, SHA-256 hashing, timing-safe verify, bearer parsing, client identifier hashing, rate limit pipeline, Redis config/commands/errors.
   - `tests/request.test.js` — query parsing, origin forwarding/fallbacks, bounded JSON body reader.
@@ -663,12 +663,13 @@ Latest verified results in this workspace (Phase 7):
   - `tests/share.test.js` — real bottle URL validation, share payloads, exact Phase 5 caption/story model/filename, Canvas story card drawing with public content only (1080×1920, no owner key/private messages), PNG export download + Link sticker messaging, clipboard fallback, native share success/cancel/fallback behavior.
   - `tests/phase6.test.js` — Asia/Manila target timezone math, countdown state before/at/after target, zero-clamping, celebration copy, timer stop behavior, privacy/terms content coverage and stale-copy absence, homepage/bottle/unavailable metadata, Vercel CSP/HSTS/COOP headers, HTTP helper headers, and dialog focus restoration after close/Escape-style events.
   - `tests/deployment.test.js` — `vercel.json` static output/rewrite/Singapore region/no invented build command, placeholder-only `.env.example`, and `scripts/preflight.mjs` success/failure/secret-redaction behavior.
+  - `tests/typography.test.js` — self-hosted Fraunces/Instrument Sans WOFF2 assets and OFL licenses, Latin/Latin-ext `@font-face` unicode ranges, local preloads, removal of Google Fonts, tightened self-only CSP, and story card/inline artwork font wiring.
 - **`npm run check`: passed** for `scripts/preflight.mjs` and all backend and frontend modules, including `public/countdown.js`, `public/legal-content.js`, `public/share.js`, `public/owner-key.js`, `public/real-bottle.js`, and `lib/bottle-page.js`.
 - **`npm run preflight -- --repo-only`: passed (33/33 checks)** for Vercel config, required files, placeholder env example, and zero runtime dependencies.
 - **Phase 7 live production smoke tests (production URL https://wavely-offcl.vercel.app, live Upstash `wavely-production`):**
   - **Live API smoke: 43/43 passed** — homepage/assets/headers/CSP/HSTS/COOP; 404 unavailable page; disposable bottle create/persist/shareUrl/owner key; absolute escaped bottle metadata; owner-only privacy 403/no leak; owner inbox; link-access visibility and switch-back; edit/appearance; read/saved; pause/resume; delete wish; permanent bottle delete and 404 afterward; 405/400 safe errors.
   - **Live browser UI smoke: 25/25 passed** — live homepage countdown/artwork/legal/focus/metadata/fonts; mobile 390px; UI creation with production link/owner key/backup; share dialog/story card/PNG download; visitor wish submission; owner-only reload privacy; owner-key recovery and inbox; customize edit persistence; delete confirmation/completion; deleted page 404; zero CSP/console/page/log errors.
-  - **Live performance measurements (headless Chrome, two runs):** DOMContentLoaded ~1.9–3.5 s, load ~1.9–3.5 s, LCP ~1.9–3.5 s, CLS 0, 23 resources, ~100 KB decoded transfer, 1,023 DOM nodes, ~1.65–1.97 MB JS heap, 7 web fonts loaded; local harness baseline remains ~60–74 ms load. These are real measurements, not Lighthouse scores (Lighthouse CLI was not installed).
+  - **Live performance measurements (headless Chrome, latest run after typography refresh):** DOMContentLoaded ~1.39 s, load ~1.39 s, LCP ~1.45 s, CLS 0, 24 resources, ~699 KB decoded transfer including the vendored Lucide bundle and 3 loaded self-hosted font faces, 1,062 DOM nodes, ~4.04 MB JS heap. Earlier Phase 7 runs measured DCL/LCP ~1.9–3.5 s before the typography refresh. These are real measurements, not Lighthouse scores (Lighthouse CLI was not installed).
   - **Live log review:** 344 CDN request records reviewed; expected smoke-test 4xx responses plus one pre-env 503 and benign favicon fallback probes; no runtime errors or leaked secrets.
 - **Phase 7 deployment audit:** Git remote/branch verified (`origin` `joshhoffcl/WAVELY`, `main`); Vercel CLI authenticated as `joshhoffcl-8299` on team `projects-offcl`; project `wavely` created/linked, Upstash production resource connected, production env mapped, production deployed and verified; Git connection, Preview staging database/env, and custom domain remain owner actions.
 - **Phase 6 browser QA (local Node harness + mocked Upstash Redis + `vercel.json` headers, headless Chrome via CDP): 68/68 checks passed**, covering:

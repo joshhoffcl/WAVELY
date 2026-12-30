@@ -1665,6 +1665,21 @@ main {
   color: var(--danger-strong);
 }
 
+.field__count.is-over-limit {
+  font-weight: 700;
+}
+
+.field__warning {
+  margin-top: 6px;
+  color: var(--champagne-light);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.field__warning.is-over-limit {
+  color: var(--danger-strong);
+}
+
 .field__input,
 .field__textarea {
   width: 100%;

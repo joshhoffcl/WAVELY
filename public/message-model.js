@@ -9,7 +9,7 @@ export const MESSAGE_LIMITS = Object.freeze({
   senderName: 40,
   facebookUrl: 2048,
   instagramUrl: 2048,
-  content: 600,
+  content: 2000,
 });
 
 export const FACEBOOK_PROFILE_HOSTNAMES = Object.freeze([
@@ -281,6 +281,45 @@ export function sanitizeSenderName(value) {
 
 export function sanitizeMessageContent(value) {
   return sanitizeMessageText(value, { multiline: true });
+}
+
+export const MESSAGE_CONTENT_WARNING_THRESHOLD = Math.floor(MESSAGE_LIMITS.content * 0.9);
+
+export function formatMessageCharacterCount(value) {
+  const count = Number(value);
+  return Number.isFinite(count) ? Math.trunc(count).toLocaleString("en-US") : "0";
+}
+
+export function countMessageContentCharacters(value) {
+  const raw = String(value ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u2028\u2029]/g, "\n");
+  return Math.max(
+    countMessageCharacters(raw),
+    countMessageCharacters(sanitizeMessageContent(value)),
+  );
+}
+
+export function getMessageCountState(value) {
+  const count = countMessageContentCharacters(value);
+  const limit = MESSAGE_LIMITS.content;
+  const overBy = Math.max(0, count - limit);
+  const isOverLimit = overBy > 0;
+  const isNearLimit = count >= MESSAGE_CONTENT_WARNING_THRESHOLD;
+  const warning = isOverLimit
+    ? `Your message is ${formatMessageCharacterCount(overBy)} character${overBy === 1 ? "" : "s"} over the ${formatMessageCharacterCount(limit)}-character limit.`
+    : isNearLimit
+      ? `You're approaching the ${formatMessageCharacterCount(limit)}-character limit.`
+      : "";
+  return {
+    count,
+    limit,
+    overBy,
+    isNearLimit,
+    isOverLimit,
+    text: `${formatMessageCharacterCount(count)} / ${formatMessageCharacterCount(limit)}`,
+    warning,
+  };
 }
 
 function parseProfileUrl(value, hostnames, maxLength) {
@@ -561,8 +600,8 @@ export function validateMessageDraft(draft) {
   const content = sanitizeMessageContent(source.content);
   if (!content || isInvisibleOnly(content)) {
     errors.content = "Please write a message before sending.";
-  } else if (countMessageCharacters(content) > MESSAGE_LIMITS.content) {
-    errors.content = "Keep your wish to 600 characters or fewer.";
+  } else if (countMessageContentCharacters(source.content) > MESSAGE_LIMITS.content) {
+    errors.content = "Keep your wish to 2,000 characters or fewer.";
   }
 
   if (!normalizeMessageCategory(source.category)) {

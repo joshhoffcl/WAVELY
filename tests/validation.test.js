@@ -274,7 +274,7 @@ test("message schema exposes the exact Phase 2 categories and note appearances",
   ]);
   assert.deepEqual(NOTE_APPEARANCES, ["classic", "midnight", "champagne", "starlight", "ocean"]);
   assert.equal(MESSAGE_APPEARANCES, NOTE_APPEARANCES);
-  assert.equal(LIMITS.messageContent, 600);
+  assert.equal(LIMITS.messageContent, 2000);
   assert.equal(LIMITS.senderName, 40);
   assert.equal(LIMITS.facebookUrl, 2048);
   assert.equal(LIMITS.instagramUrl, 2048);
@@ -658,6 +658,8 @@ test("validateMessageInput rejects empty, invisible-only, and oversized content"
     "\u200B\u200C\u200D\u2060\uFEFF",
     "\u034F\uFE00",
     "x".repeat(LIMITS.messageContent + 1),
+    " ".repeat(LIMITS.messageContent) + "x",
+    "x" + "\n".repeat(LIMITS.messageContent),
   ];
 
   for (const content of invalidContents) {
@@ -759,6 +761,34 @@ test("message length is counted in Unicode code points", () => {
       ),
     ValidationError,
   );
+});
+
+test("message length counts spaces and line breaks toward the limit", () => {
+  const spacesAtLimit = validateMessageInput(
+    validMessageInput({ content: "a".repeat(LIMITS.messageContent - 1) + " " }),
+  );
+  assert.equal(spacesAtLimit.content.length, LIMITS.messageContent - 1);
+
+  const linesAtLimit = validateMessageInput(
+    validMessageInput({ content: "a\n".repeat(LIMITS.messageContent / 2) }),
+  );
+  assert.equal([...linesAtLimit.content].length, LIMITS.messageContent - 1);
+
+  for (const content of [
+    "a".repeat(LIMITS.messageContent - 1) + "  ",
+    "a\n".repeat(LIMITS.messageContent / 2) + "a",
+  ]) {
+    assert.throws(
+      () => validateMessageInput(validMessageInput({ content })),
+      (error) => {
+        assert.ok(error instanceof ValidationError);
+        const entry = error.errors.find((item) => item.field === "content");
+        assert.ok(entry);
+        assert.match(entry.message, /2,000 characters or fewer/);
+        return true;
+      },
+    );
+  }
 });
 
 test("validateMessageUpdate accepts partial status updates and rejects invalid updates", () => {

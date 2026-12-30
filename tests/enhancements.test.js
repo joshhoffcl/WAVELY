@@ -60,6 +60,21 @@ test("wish composer renders the required sender fields, disclosure, consent, and
   assert.equal(source.includes("alert("), false);
 });
 
+test("wish forms show the 2,000-character counter and warning without UTF-16 maxlength truncation", async () => {
+  for (const file of ["public/real-wish.js", "public/visitor.js"]) {
+    const source = await readProjectFile(file);
+    assert.match(
+      source,
+      /id="wish-message-count">0 \/ \$\{formatMessageCharacterCount\(MESSAGE_LIMITS\.content\)\}/,
+      `${file} counter`,
+    );
+    assert.match(source, /id="wish-message-warning" role="status" hidden/, `${file} warning`);
+    assert.match(source, /getMessageCountState\(draft\.content\)/, `${file} count state`);
+    assert.equal(source.includes('maxlength="${MESSAGE_LIMITS.content}"'), false, `${file} maxlength`);
+    assert.equal(/\b600\b/.test(source), false, `${file} old limit`);
+  }
+});
+
 test("client validation surfaces the exact required field messages", async () => {
   const source = await readProjectFile("public/message-model.js");
   for (const message of [

@@ -42,11 +42,15 @@ import {
   MESSAGE_APPEARANCES,
   MESSAGE_APPEARANCE_ALIASES,
   MESSAGE_CATEGORIES,
+  MESSAGE_CONTENT_WARNING_THRESHOLD,
   MESSAGE_LIMITS,
   buildMessagePayload,
+  countMessageContentCharacters,
   filterMessages,
+  formatMessageCharacterCount,
   getMessageAppearanceName,
   getMessageCategoryName,
+  getMessageCountState,
   getMessageStats,
   isAnonymousSenderName,
   isValidFacebookProfileUrl,
@@ -507,7 +511,7 @@ test("message model mirrors the Phase 2 categories and note styles exactly", () 
     senderName: 40,
     facebookUrl: 2048,
     instagramUrl: 2048,
-    content: 600,
+    content: 2000,
   });
   assert.deepEqual(MESSAGE_APPEARANCE_ALIASES, {
     "classic-paper": "classic",
@@ -584,7 +588,9 @@ test("client message validation mirrors server rules and sanitizes plain text", 
     [{ ...valid, content: "" }, "content", /Please write a message before sending\./],
     [{ ...valid, content: "   \n\n  " }, "content", /Please write a message before sending\./],
     [{ ...valid, content: "\u200B\u2060" }, "content", /Please write a message before sending\./],
-    [{ ...valid, content: "x".repeat(601) }, "content", /600 characters/],
+    [{ ...valid, content: "x".repeat(2001) }, "content", /2,000 characters/],
+    [{ ...valid, content: " ".repeat(2001) + "x" }, "content", /2,000 characters/],
+    [{ ...valid, content: "x" + "\n".repeat(2001) }, "content", /2,000 characters/],
     [{ ...valid, category: "unknown" }, "category", /message category/],
     [{ ...valid, noteStyle: "neon" }, "appearance", /note appearance/],
     [{ ...valid, consent: false }, "consent", /Please acknowledge the privacy notice\./],
@@ -595,8 +601,36 @@ test("client message validation mirrors server rules and sanitizes plain text", 
     assert.match(errors[field] ?? "", pattern, `${field}: ${JSON.stringify(draft)}`);
   }
 
-  assert.deepEqual(validateMessageDraft({ ...valid, content: "😀".repeat(600) }), {});
-  assert.match(validateMessageDraft({ ...valid, content: "😀".repeat(601) }).content, /600/);
+  assert.deepEqual(validateMessageDraft({ ...valid, content: "😀".repeat(2000) }), {});
+  assert.match(validateMessageDraft({ ...valid, content: "😀".repeat(2001) }).content, /2,000/);
+  assert.deepEqual(validateMessageDraft({ ...valid, content: "a".repeat(1999) + " " }), {});
+  assert.match(validateMessageDraft({ ...valid, content: "a".repeat(1999) + "  " }).content, /2,000/);
+  assert.deepEqual(validateMessageDraft({ ...valid, content: "a\n".repeat(1000) }), {});
+  assert.match(validateMessageDraft({ ...valid, content: "a\n".repeat(1000) + "a" }).content, /2,000/);
+
+  assert.equal(MESSAGE_CONTENT_WARNING_THRESHOLD, 1800);
+  assert.equal(formatMessageCharacterCount(2000), "2,000");
+  assert.equal(countMessageContentCharacters("a b\nc"), 5);
+  assert.equal(countMessageContentCharacters("😀".repeat(1800)), 1800);
+  assert.deepEqual(getMessageCountState(""), {
+    count: 0,
+    limit: 2000,
+    overBy: 0,
+    isNearLimit: false,
+    isOverLimit: false,
+    text: "0 / 2,000",
+    warning: "",
+  });
+  const nearLimit = getMessageCountState("x".repeat(1800));
+  assert.equal(nearLimit.text, "1,800 / 2,000");
+  assert.equal(nearLimit.isNearLimit, true);
+  assert.equal(nearLimit.isOverLimit, false);
+  assert.match(nearLimit.warning, /approaching the 2,000-character limit/);
+  const overLimit = getMessageCountState("x".repeat(2001));
+  assert.equal(overLimit.text, "2,001 / 2,000");
+  assert.equal(overLimit.isNearLimit, true);
+  assert.equal(overLimit.isOverLimit, true);
+  assert.match(overLimit.warning, /1 character over the 2,000-character limit/);
 
   assert.equal(sanitizeSenderName("  A\u200B  B  "), "A B");
   assert.equal(sanitizeMessageContent("Line 1  \r\n\r\n\r\nLine 2"), "Line 1\n\nLine 2");

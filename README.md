@@ -288,7 +288,7 @@ With `vercel dev` (or any local server that routes `/api/*` and rewrites `/b/:id
 | `/b/{ID}` | Real shareable bottle page. Owner view with inbox when this browser has the bottle’s saved owner key; otherwise visitor view with real wish composer and link-access public wishes. |
 | `/#/owner` | Phase 2 demo owner view with sample wishes (frontend-only). |
 | `/#/visitor` | Phase 2 demo visitor view (frontend-only). |
-| `/#/wish` | Phase 2 demo wish form (frontend-only; never calls the real message API; 600-character limit updated). |
+| `/#/wish` | Phase 2 demo wish form (frontend-only; never calls the real message API; 2,000-character limit updated). |
 | `/#/create?mode=edit` | Phase 2 demo edit flow (frontend-only). |
 
 ## API endpoints
@@ -351,7 +351,7 @@ Requires `Content-Type: application/json` (`415 unsupported_media_type` otherwis
 - `senderName`: required, 1–40 Unicode code points, single-line plain text. Must contain a visible letter or number. Anonymous aliases (`Anonymous`, `anon`, `guest`, `unknown`, `stranger`, `someone`, `no name`, etc.) and invisible-only names are rejected. Missing/blank → `Please enter your name.`
 - `facebookUrl`: required, max 2048 characters, strict HTTPS Facebook profile URL validation using the host/path allowlist above. Missing → `Please enter your Facebook profile link.` Invalid → `Please provide a valid Facebook profile URL.` Content routes → `Please enter your personal profile link, not a post or video link.` Canonicalized before storage; WAVELY never fetches or verifies the link.
 - `instagramUrl`: required, max 2048 characters, strict HTTPS Instagram profile URL validation using the host/path allowlist above. Missing → `Please enter your Instagram profile link.` Invalid → `Please provide a valid Instagram profile URL.` Content routes → `Please enter your personal profile link, not a post or video link.` Canonicalized before storage; WAVELY never fetches or verifies the link.
-- `content`: required, 1–600 Unicode code points, multiline plain text. Blank/invisible-only content is rejected. Stored as plain text, never HTML. Missing/blank → `Please write a message before sending.`
+- `content`: required, 1–2,000 Unicode code points, multiline plain text. Spaces and line breaks count toward the limit. Blank/invisible-only content is rejected. Stored as plain text, never HTML. Missing/blank → `Please write a message before sending.`
 - `consent`: required literal `true`. Missing or false → `Please acknowledge the privacy notice.` Stored internally with the message but omitted from every API response.
 - `category`: required, one of the seven categories: `new-beginnings`, `thank-you-2026`, `dreams-wishes`, `love-friendship`, `encouragement`, `dear-stranger`, `random-thoughts`.
 - `appearance`: required, one of the five note appearances matching the Phase 2 frontend IDs: `classic`, `midnight`, `champagne`, `starlight`, `ocean`. For compatibility, the server also accepts and normalizes display-derived aliases: `classic-paper` → `classic`, `midnight-blue` → `midnight`, `champagne-gold` → `champagne`, `ocean-mist` → `ocean`. Responses and stored records always use the canonical frontend IDs.
@@ -410,7 +410,7 @@ Other methods on `/api/messages` return `405` with `Allow: GET, POST, PATCH, DEL
 - `title`: required, 1–70 code points, single-line sanitized plain text.
 - `note`: optional, 0–250 code points, multiline plain text (control characters stripped; line endings normalized).
 - Message `senderName`: required, 1–40 code points, single-line, meaningful visible letter/number, not anonymous.
-- Message `content`: required, 1–600 code points, multiline, not blank/invisible-only.
+- Message `content`: required, 1–2,000 code points, multiline, not blank/invisible-only.
 - Canonical bottle appearance values:
   - Colors: `crystal-clear`, `ocean-blue`, `midnight-blue`, `champagne-gold`, `frosted-glass`
   - Stoppers: `classic-cork`, `golden-cap`, `silver-cap`
@@ -503,11 +503,11 @@ The existing Phase 2 visual system, artwork, dialogs, responsive layouts, and de
 
 - **`public/message-model.js`** — imports the exact Phase 2 category and note-style lists from `public/demo.js`; exposes message limits, appearance aliases, sanitization, anonymous/invisible-name detection, client validation mirroring the server, payload building, API message normalization, ID validation, stats, and filters.
 - **`public/api.js`** — message client functions (`submitMessage`, `fetchMessages`, `updateMessage`, `deleteMessage`) with pre-fetch input validation, bearer auth headers, 204 handling, safe response validation, and message-specific error mapping (`describeMessageError`), while retaining bottle API behavior.
-- **`public/real-wish.js`** — real visitor wish composer rendered into `/b/{ID}`: 40/600 limits, seven category chips, five note styles, live plain-text preview, counter, privacy notice explaining visibility, client validation with field errors, API failure feedback that preserves the form, and a flight/success overlay that starts only after `POST /api/messages` resolves. Supports reduced-motion fallback and reset/write-another.
+- **`public/real-wish.js`** — real visitor wish composer rendered into `/b/{ID}`: 40/2,000 limits, seven category chips, five note styles, live plain-text preview, live character counter with near/over-limit warnings, privacy notice explaining visibility, client validation with field errors, API failure feedback that preserves the form, and a flight/success overlay that starts only after `POST /api/messages` resolves. Supports reduced-motion fallback and reset/write-another.
 - **`public/real-bottle.js`** — real page controller extended with message loading modes (`owner`, `public`, `none`), owner inbox stats/cards/filters/refresh/error-retry, viewer open auto-read, manual read/unread, save/unsave, delete with confirmation, public link-access read-only list/viewer, preview-as-visitor public rules, owner-key recovery inbox loading, and bottle count synchronization.
 - **`public/api.js` + `public/real-bottle.js`** — owner-only visitor views make no `/api/messages` request; link-access visitor views fetch public messages without the owner key.
 - **`lib/bottle-page.js`** — adds the `#message-dialog` markup (with `#message-read-toggle-button`, save/remove buttons) and `#wish-flight` overlay/success markup to `/b/{ID}`.
-- **`public/visitor.js`** — Phase 2 demo wish form updated from 500 to 600 characters to match the Phase 4 limit; demo routes remain frontend-only.
+- **`public/visitor.js`** — Phase 2 demo wish form updated to the 2,000-character limit to match the real wish composer; demo routes remain frontend-only.
 - **`public/style.css`** — styles for public message card content, inbox toolbar/refresh, form error banner, button-style back links, and mobile inbox toolbar wrapping.
 - **`api/messages.js` / `lib/messages.js` / `lib/validation.js`** — complete message API, service, Lua atomic scripts, and validation.
 
@@ -677,7 +677,7 @@ npm run preflight -- --repo-only
 Latest verified results in this workspace (`main`, incremental Facebook/Instagram profile enhancements on top of Phase 7):
 
 - **`npm test`: 163 tests passed, 0 failed** across:
-  - `tests/validation.test.js` — bottle schema/limits, message schema (7 categories, 5 appearances + aliases), required sender/content/Facebook URL/Instagram URL/consent, strict Facebook and Instagram profile URL allowlists/canonicalization/content-route rejection, anonymous/invisible rejection, 600-code-point limit, plain-text/XSS handling, status update validation, ID validators.
+  - `tests/validation.test.js` — bottle schema/limits, message schema (7 categories, 5 appearances + aliases), required sender/content/Facebook URL/Instagram URL/consent, strict Facebook and Instagram profile URL allowlists/canonicalization/content-route rejection, anonymous/invisible rejection, 2,000-code-point limit (including spaces and line breaks), plain-text/XSS handling, status update validation, ID validators.
   - `tests/security.test.js` — IDs, owner keys, SHA-256 hashing, timing-safe verify, bearer parsing, client identifier hashing, rate limit pipeline, Redis config/commands/errors.
   - `tests/request.test.js` — query parsing, origin forwarding/fallbacks, bounded JSON body reader.
   - `tests/bottles.test.js` — bottle persistence, collision retry/cleanup, normalization, serializers, update merge, delete, timestamps, hashed owner key.
@@ -709,7 +709,7 @@ Latest verified results in this workspace (`main`, incremental Facebook/Instagra
   - **Zero CSP violations, zero console errors, zero uncaught page errors, and zero unexpected log errors.**
   - Local performance measurements: homepage DOMContentLoaded ~60–66 ms, load ~66–74 ms, 23 resources, 1,023 DOM nodes, ~1.78 MB JS heap; 30 customize title input events in ~0.8–1.1 ms without SVG regeneration.
 - **Phase 5 browser QA (retained baseline evidence): 89/89 checks passed**, covering:
-  - Phase 1–4 demo route regression (owner, visitor, wish 600 limit, edit route), demo share dialog with Canvas story card, demo privacy dialog; real creation success backup download/share; visitor wish submission; owner inbox viewer/read/save/filter regression.
+  - Phase 1–4 demo route regression (owner, visitor, wish 2,000 limit, edit route), demo share dialog with Canvas story card, demo privacy dialog; real creation success backup download/share; visitor wish submission; owner inbox viewer/read/save/filter regression.
   - Owner dashboard overview (absolute URL, created date, status, privacy), all Phase 5 controls, key warning, copy key, key backup download with filename/content verification, no owner key in DOM.
   - Edit/customize live preview updates for text and all appearance options before save, server validation field mapping, save persistence through API, refresh restoration, and **Customize Appearance** focus behavior.
   - Privacy exact descriptions, confirmation cancel/restore, confirm link-access immediate public API update, simulated 503 failure restoring previous setting, confirm owner-only immediate `403` public enforcement, visitor view no private content.

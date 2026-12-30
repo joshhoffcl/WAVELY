@@ -253,7 +253,9 @@ test("POST rejects invalid message payloads with field details before touching R
     [{ ...validMessageBody(), instagramUrl: "https://www.instagram.com/direct/" }, "instagramUrl"],
     [{ ...validMessageBody(), content: "   " }, "content"],
     [{ ...validMessageBody(), content: "\u200B\u2060\uFEFF" }, "content"],
-    [{ ...validMessageBody(), content: "x".repeat(601) }, "content"],
+    [{ ...validMessageBody(), content: "x".repeat(2001) }, "content"],
+    [{ ...validMessageBody(), content: " ".repeat(2001) + "x" }, "content"],
+    [{ ...validMessageBody(), content: "x" + "\n".repeat(2001) }, "content"],
     [{ ...validMessageBody(), category: "unknown" }, "category"],
     [{ ...validMessageBody(), appearance: "neon" }, "appearance"],
     [{ ...validMessageBody(), consent: false }, "consent"],
@@ -653,6 +655,60 @@ test("GET keeps older stored messages compatible without a Facebook profile link
   assert.equal(publicMessage.instagramUrl, "");
   assert.equal("isRead" in publicMessage, false);
   assert.equal("consent" in publicMessage, false);
+});
+
+test("message storage and APIs preserve 2,000-character wishes and legacy 600-character wishes", async () => {
+  const redis = createMockRedis();
+  await seedBottle(redis);
+  const longContent = "🌊".repeat(2000);
+
+  const created = await invoke(
+    messagesHandler,
+    requestFor({ method: "POST", body: validMessageBody({ content: longContent }) }),
+    options(redis),
+  );
+  assert.equal(created.statusCode, 201, created.body);
+  const createdPayload = JSON.parse(created.body);
+  assert.equal(createdPayload.message.content, longContent);
+  assert.equal([...createdPayload.message.content].length, 2000);
+
+  const stored = JSON.parse(redis.getHash(bottleMessagesKey(BOTTLE_ID))[createdPayload.message.id]);
+  assert.equal(stored.content, longContent);
+
+  await createMessageRecord(
+    BOTTLE_ID,
+    validMessageBody({ senderName: "Legacy", content: "L".repeat(600) }),
+    {
+      env: TEST_ENV,
+      fetchImpl: redis.fetchImpl,
+      now: () => new Date("2026-12-29T09:00:00.000Z"),
+      generateId: () => "Legacy600Msg1234",
+    },
+  );
+
+  const owner = await invoke(
+    messagesHandler,
+    requestFor({ method: "GET", ownerKey: OWNER_KEY }),
+    options(redis),
+  );
+  assert.equal(owner.statusCode, 200, owner.body);
+  const ownerMessages = JSON.parse(owner.body).messages;
+  assert.equal(ownerMessages.length, 2);
+  assert.equal(ownerMessages.find((message) => message.id === createdPayload.message.id).content, longContent);
+  assert.equal(ownerMessages.find((message) => message.id === "Legacy600Msg1234").content, "L".repeat(600));
+
+  const tooLong = await invoke(
+    messagesHandler,
+    requestFor({ method: "POST", body: validMessageBody({ content: "x".repeat(2001) }) }),
+    options(redis),
+  );
+  assert.equal(tooLong.statusCode, 400);
+  const tooLongPayload = JSON.parse(tooLong.body);
+  assert.equal(tooLongPayload.error, "validation_error");
+  const contentError = tooLongPayload.details.find((entry) => entry.field === "content");
+  assert.ok(contentError);
+  assert.match(contentError.message, /2,000 characters or fewer/);
+  assert.equal(Object.keys(redis.getHash(bottleMessagesKey(BOTTLE_ID))).length, 2);
 });
 
 test("GET exposes public messages on link-access bottles without owner status fields", async () => {

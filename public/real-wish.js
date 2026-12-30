@@ -5,7 +5,9 @@ import { iconMarkup, refreshIcons } from "./icons.js";
 import {
   MESSAGE_LIMITS,
   buildMessagePayload,
+  formatMessageCharacterCount,
   getMessageCategoryName,
+  getMessageCountState,
   normalizeMessageFromApi,
   validateMessageDraft,
 } from "./message-model.js";
@@ -166,10 +168,11 @@ export function renderRealWishView(
         <div class="field">
           <div class="field__label-row">
             <label class="field__label" for="wish-message">Your Message <span class="field__required" aria-hidden="true">*</span></label>
-            <span class="field__count" id="wish-message-count">0 / ${MESSAGE_LIMITS.content}</span>
+            <span class="field__count" id="wish-message-count">0 / ${formatMessageCharacterCount(MESSAGE_LIMITS.content)}</span>
           </div>
-          <textarea class="wish-textarea" id="wish-message" name="content" rows="7" maxlength="${MESSAGE_LIMITS.content}" placeholder="Write your New Year wish..." aria-describedby="wish-message-error wish-message-hint" required aria-required="true"></textarea>
+          <textarea class="wish-textarea" id="wish-message" name="content" rows="7" placeholder="Write your New Year wish..." aria-describedby="wish-message-hint wish-message-warning wish-message-error" required aria-required="true"></textarea>
           <p class="field__hint" id="wish-message-hint">A few lines are plenty. Your message appears as plain text on a paper note.</p>
+          <p class="field__warning" id="wish-message-warning" role="status" hidden></p>
           <p class="field__error" id="wish-message-error" role="alert" hidden></p>
         </div>
 
@@ -262,6 +265,7 @@ export function renderRealWishView(
   const consentInput = container.querySelector("#wish-consent");
   const messageInput = container.querySelector("#wish-message");
   const messageCount = container.querySelector("#wish-message-count");
+  const messageWarning = container.querySelector("#wish-message-warning");
   const categoryGrid = container.querySelector("#wish-category-grid");
   const noteStyleGrid = container.querySelector("#wish-note-style-grid");
   const notePreview = container.querySelector("#wish-note-preview");
@@ -429,12 +433,19 @@ export function renderRealWishView(
   };
 
   const updateCount = () => {
-    if (!messageCount) {
-      return;
+    const state = getMessageCountState(draft.content);
+    if (messageCount) {
+      messageCount.textContent = state.text;
+      messageCount.classList.toggle("is-near-limit", state.isNearLimit);
+      messageCount.classList.toggle("is-over-limit", state.isOverLimit);
     }
-    const length = [...draft.content].length;
-    messageCount.textContent = `${length} / ${MESSAGE_LIMITS.content}`;
-    messageCount.classList.toggle("is-near-limit", length > 540);
+    if (messageWarning) {
+      if (messageWarning.textContent !== state.warning) {
+        messageWarning.textContent = state.warning;
+      }
+      messageWarning.hidden = !state.warning;
+      messageWarning.classList.toggle("is-over-limit", state.isOverLimit);
+    }
   };
 
   const syncSelections = () => {

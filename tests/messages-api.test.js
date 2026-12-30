@@ -24,9 +24,11 @@ const FIXED_NOW = () => new Date("2026-12-29T10:00:00.000Z");
 function validMessageBody(overrides = {}) {
   return {
     senderName: "Joshua",
+    facebookUrl: "https://www.facebook.com/joshua.profile",
     content: "Wishing you happiness and success in 2027!",
     category: "new-beginnings",
     appearance: "champagne",
+    consent: true,
     ...overrides,
   };
 }
@@ -159,12 +161,14 @@ test("POST creates a signed message, stores it in Redis, and returns only public
   assert.equal(payload.success, true);
   assert.match(payload.message.id, /^[A-Za-z0-9_-]{16}$/);
   assert.equal(payload.message.senderName, "Joshua");
+  assert.equal(payload.message.facebookUrl, "https://www.facebook.com/joshua.profile");
   assert.equal(payload.message.content, "Wishing you happiness and success in 2027!");
   assert.equal(payload.message.category, "new-beginnings");
   assert.equal(payload.message.appearance, "champagne");
   assert.equal(payload.message.createdAt, "2026-12-29T10:00:00.000Z");
   assert.equal("isRead" in payload.message, false);
   assert.equal("isSaved" in payload.message, false);
+  assert.equal("consent" in payload.message, false);
   assert.equal("ownerKeyHash" in payload.message, false);
   assert.equal(JSON.stringify(payload).includes(OWNER_KEY), false);
   assert.equal(JSON.stringify(payload).includes(hashOwnerKey(OWNER_KEY)), false);
@@ -176,6 +180,8 @@ test("POST creates a signed message, stores it in Redis, and returns only public
   assert.equal(storedMessage.isRead, false);
   assert.equal(storedMessage.isSaved, false);
   assert.equal(storedMessage.senderName, "Joshua");
+  assert.equal(storedMessage.facebookUrl, "https://www.facebook.com/joshua.profile");
+  assert.equal(storedMessage.consent, true);
   assert.equal(JSON.stringify(storedMessage).includes(OWNER_KEY), false);
 
   const bottle = await getBottleRecord(BOTTLE_ID, { env: TEST_ENV, fetchImpl: redis.fetchImpl });
@@ -231,11 +237,18 @@ test("POST rejects invalid message payloads with field details before touching R
     [{ ...validMessageBody(), senderName: "   " }, "senderName"],
     [{ ...validMessageBody(), senderName: "x".repeat(41) }, "senderName"],
     [{ ...validMessageBody(), senderName: "\u200B\uFEFF" }, "senderName"],
+    [{ ...validMessageBody(), facebookUrl: "" }, "facebookUrl"],
+    [{ ...validMessageBody(), facebookUrl: "http://facebook.com/joshua" }, "facebookUrl"],
+    [{ ...validMessageBody(), facebookUrl: "https://facebook.com.evil.example/joshua" }, "facebookUrl"],
+    [{ ...validMessageBody(), facebookUrl: "javascript:alert(1)" }, "facebookUrl"],
+    [{ ...validMessageBody(), facebookUrl: "https://www.facebook.com/groups/nope" }, "facebookUrl"],
     [{ ...validMessageBody(), content: "   " }, "content"],
     [{ ...validMessageBody(), content: "\u200B\u2060\uFEFF" }, "content"],
     [{ ...validMessageBody(), content: "x".repeat(601) }, "content"],
     [{ ...validMessageBody(), category: "unknown" }, "category"],
     [{ ...validMessageBody(), appearance: "neon" }, "appearance"],
+    [{ ...validMessageBody(), consent: false }, "consent"],
+    [{ ...validMessageBody(), consent: "true" }, "consent"],
     [{ ...validMessageBody(), extra: "nope" }, "extra"],
   ];
 
@@ -509,8 +522,10 @@ test("GET returns all messages and owner statuses only to a valid owner key", as
   assert.equal(ownerPayload.count, 2);
   assert.deepEqual(ownerPayload.messages.map((entry) => entry.senderName), ["Newer", "Older"]);
   assert.equal(ownerPayload.messages[0].content, "A newer private wish");
+  assert.equal(ownerPayload.messages[0].facebookUrl, "https://www.facebook.com/joshua.profile");
   assert.equal(ownerPayload.messages[0].isRead, false);
   assert.equal(ownerPayload.messages[0].isSaved, false);
+  assert.equal("consent" in ownerPayload.messages[0], false);
   assert.equal("ownerKeyHash" in ownerPayload.messages[0], false);
   assert.equal(JSON.stringify(ownerPayload).includes(OWNER_KEY), false);
   assert.equal(JSON.stringify(ownerPayload).includes(hashOwnerKey(OWNER_KEY)), false);
@@ -530,11 +545,19 @@ test("GET returns all messages and owner statuses only to a valid owner key", as
 test("GET enforces owner-only privacy on the server and never leaks content", async () => {
   const redis = createMockRedis();
   await seedBottle(redis, { messageVisibility: "owner-only" });
-  await createMessageRecord(BOTTLE_ID, validMessageBody({ senderName: "Private", content: "SECRET_PRIVATE_WISH" }), {
-    env: TEST_ENV,
-    fetchImpl: redis.fetchImpl,
-    generateId: () => "PrivateMsg123456",
-  });
+  await createMessageRecord(
+    BOTTLE_ID,
+    validMessageBody({
+      senderName: "Private",
+      facebookUrl: "https://www.facebook.com/private.profile",
+      content: "SECRET_PRIVATE_WISH",
+    }),
+    {
+      env: TEST_ENV,
+      fetchImpl: redis.fetchImpl,
+      generateId: () => "PrivateMsg123456",
+    },
+  );
   redis.calls.length = 0;
 
   const publicAttempt = await invoke(
@@ -548,6 +571,8 @@ test("GET enforces owner-only privacy on the server and never leaks content", as
   assert.equal("messages" in payload, false);
   assert.equal(publicAttempt.body.includes("SECRET_PRIVATE_WISH"), false);
   assert.equal(publicAttempt.body.includes("Private"), false);
+  assert.equal(publicAttempt.body.includes("private.profile"), false);
+  assert.equal(publicAttempt.body.includes("facebook.com"), false);
   assert.equal(redis.calls.some((call) => call.body[0] === "HGETALL" && call.body[1] === bottleMessagesKey(BOTTLE_ID)), false);
 
   const invalidBottle = await invoke(
@@ -565,6 +590,55 @@ test("GET enforces owner-only privacy on the server and never leaks content", as
   );
   assert.equal(missingBottle.statusCode, 404);
   assert.equal(JSON.parse(missingBottle.body).error, "not_found");
+});
+
+test("GET keeps older stored messages compatible without a Facebook profile link", async () => {
+  const redis = createMockRedis();
+  await seedBottle(redis, { messageVisibility: "link-access" });
+  const legacyId = "LegacyMsg1234567";
+  const messagesKey = bottleMessagesKey(BOTTLE_ID);
+  redis.hashes.set(
+    messagesKey,
+    new Map([
+      [
+        legacyId,
+        JSON.stringify({
+          id: legacyId,
+          senderName: "Legacy Friend",
+          content: "An older wish with no Facebook profile link.",
+          category: "new-beginnings",
+          appearance: "classic",
+          createdAt: "2026-12-29T09:00:00.000Z",
+          isRead: false,
+          isSaved: false,
+        }),
+      ],
+    ]),
+  );
+  redis.hashes.get(bottleKey(BOTTLE_ID)).set("messageCount", "1");
+
+  const owner = await invoke(
+    messagesHandler,
+    requestFor({ method: "GET", ownerKey: OWNER_KEY }),
+    options(redis),
+  );
+  assert.equal(owner.statusCode, 200, owner.body);
+  const ownerMessage = JSON.parse(owner.body).messages[0];
+  assert.equal(ownerMessage.id, legacyId);
+  assert.equal(ownerMessage.facebookUrl, "");
+  assert.equal("consent" in ownerMessage, false);
+
+  const publicRes = await invoke(
+    messagesHandler,
+    requestFor({ method: "GET" }),
+    options(redis),
+  );
+  assert.equal(publicRes.statusCode, 200, publicRes.body);
+  const publicMessage = JSON.parse(publicRes.body).messages[0];
+  assert.equal(publicMessage.id, legacyId);
+  assert.equal(publicMessage.facebookUrl, "");
+  assert.equal("isRead" in publicMessage, false);
+  assert.equal("consent" in publicMessage, false);
 });
 
 test("GET exposes public messages on link-access bottles without owner status fields", async () => {
@@ -600,6 +674,7 @@ test("GET exposes public messages on link-access bottles without owner status fi
     {
       id: created.id,
       senderName: "Public Friend",
+      facebookUrl: "https://www.facebook.com/joshua.profile",
       content: "A wish for everyone with the link.",
       category: "new-beginnings",
       appearance: "champagne",
@@ -608,6 +683,7 @@ test("GET exposes public messages on link-access bottles without owner status fi
   ]);
   assert.equal("isRead" in payload.messages[0], false);
   assert.equal("isSaved" in payload.messages[0], false);
+  assert.equal("consent" in payload.messages[0], false);
   assert.equal(JSON.stringify(payload).includes("ownerKeyHash"), false);
 
   const wrongOwner = await invoke(
@@ -679,7 +755,9 @@ test("PATCH updates message status only for the owner and preserves all other fi
   const readPayload = JSON.parse(readRes.body);
   assert.equal(readRes.statusCode, 200, readRes.body);
   assert.equal(readPayload.success, true);
-  assert.deepEqual(readPayload.message, { ...created, isRead: true });
+  const { consent: _consent, ...createdOwnerMessage } = created;
+  assert.deepEqual(readPayload.message, { ...createdOwnerMessage, isRead: true });
+  assert.equal("consent" in readPayload.message, false);
 
   const savedRes = await invoke(
     messagesHandler,

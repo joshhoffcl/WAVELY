@@ -49,7 +49,9 @@ import {
   getMessageCategoryName,
   getMessageStats,
   isAnonymousSenderName,
+  isValidFacebookProfileUrl,
   isValidMessageId,
+  normalizeFacebookProfileUrl,
   normalizeMessageAppearance,
   normalizeMessageFromApi,
   normalizeMessagesFromApi,
@@ -497,7 +499,7 @@ test("message model mirrors the Phase 2 categories and note styles exactly", () 
   assert.deepEqual(MESSAGE_APPEARANCES, NOTE_STYLES.map((style) => style.id));
   assert.equal(MESSAGE_CATEGORIES.length, 7);
   assert.equal(MESSAGE_APPEARANCES.length, 5);
-  assert.deepEqual(MESSAGE_LIMITS, { senderName: 40, content: 600 });
+  assert.deepEqual(MESSAGE_LIMITS, { senderName: 40, facebookUrl: 2048, content: 600 });
   assert.deepEqual(MESSAGE_APPEARANCE_ALIASES, {
     "classic-paper": "classic",
     "midnight-blue": "midnight",
@@ -524,40 +526,52 @@ test("message model mirrors the Phase 2 categories and note styles exactly", () 
 test("client message validation mirrors server rules and sanitizes plain text", () => {
   const valid = {
     senderName: "  Joshua  ",
+    facebookUrl: "  https://www.facebook.com/joshua.profile  ",
     content: "  Wishing you a bright 2027!\r\n\r\n\r\nWith love.  ",
     category: "new-beginnings",
     noteStyle: "champagne",
+    consent: true,
   };
   assert.deepEqual(validateMessageDraft(valid), {});
   assert.deepEqual(buildMessagePayload(valid), {
     senderName: "Joshua",
+    facebookUrl: "https://www.facebook.com/joshua.profile",
     content: "Wishing you a bright 2027!\n\nWith love.",
     category: "new-beginnings",
     appearance: "champagne",
+    consent: true,
   });
 
   assert.deepEqual(
     buildMessagePayload({ ...valid, appearance: "champagne-gold" }),
     {
       senderName: "Joshua",
+      facebookUrl: "https://www.facebook.com/joshua.profile",
       content: "Wishing you a bright 2027!\n\nWith love.",
       category: "new-beginnings",
       appearance: "champagne",
+      consent: true,
     },
   );
 
   const cases = [
-    [{ ...valid, senderName: "" }, "senderName", /add your name/],
-    [{ ...valid, senderName: "   " }, "senderName", /add your name/],
+    [{ ...valid, senderName: "" }, "senderName", /Please enter your name\./],
+    [{ ...valid, senderName: "   " }, "senderName", /Please enter your name\./],
     [{ ...valid, senderName: "Anonymous" }, "senderName", /other than Anonymous/],
-    [{ ...valid, senderName: "\u200B\uFEFF" }, "senderName", /add your name/],
+    [{ ...valid, senderName: "\u200B\uFEFF" }, "senderName", /Please enter your name\./],
     [{ ...valid, senderName: "x".repeat(41) }, "senderName", /40 characters/],
-    [{ ...valid, content: "" }, "content", /write a wish/],
-    [{ ...valid, content: "   \n\n  " }, "content", /write a wish/],
-    [{ ...valid, content: "\u200B\u2060" }, "content", /write a wish/],
+    [{ ...valid, facebookUrl: "" }, "facebookUrl", /Please provide a valid Facebook profile URL\./],
+    [{ ...valid, facebookUrl: "http://facebook.com/joshua" }, "facebookUrl", /valid Facebook profile URL/],
+    [{ ...valid, facebookUrl: "https://facebook.com.evil.example/joshua" }, "facebookUrl", /valid Facebook profile URL/],
+    [{ ...valid, facebookUrl: "javascript:alert(1)" }, "facebookUrl", /valid Facebook profile URL/],
+    [{ ...valid, content: "" }, "content", /Please write a message before sending\./],
+    [{ ...valid, content: "   \n\n  " }, "content", /Please write a message before sending\./],
+    [{ ...valid, content: "\u200B\u2060" }, "content", /Please write a message before sending\./],
     [{ ...valid, content: "x".repeat(601) }, "content", /600 characters/],
     [{ ...valid, category: "unknown" }, "category", /message category/],
     [{ ...valid, noteStyle: "neon" }, "appearance", /note appearance/],
+    [{ ...valid, consent: false }, "consent", /confirm that you understand/],
+    [{ ...valid, consent: undefined }, "consent", /confirm that you understand/],
   ];
   for (const [draft, field, pattern] of cases) {
     const errors = validateMessageDraft(draft);
@@ -572,10 +586,57 @@ test("client message validation mirrors server rules and sanitizes plain text", 
   assert.equal(sanitizeMessageContent("<script>alert(1)</script>"), "<script>alert(1)</script>");
 });
 
+test("client Facebook profile URL validation matches the server allowlist", () => {
+  const accepted = [
+    ["https://facebook.com/jane.doe", "https://facebook.com/jane.doe"],
+    ["https://www.facebook.com/your.profile", "https://www.facebook.com/your.profile"],
+    ["https://m.facebook.com/jane.doe/", "https://m.facebook.com/jane.doe/"],
+    ["https://web.facebook.com/jane.doe?mibextid=abc", "https://web.facebook.com/jane.doe"],
+    ["https://fb.com/jane.doe", "https://fb.com/jane.doe"],
+    ["https://www.fb.com/jane.doe", "https://www.fb.com/jane.doe"],
+    [
+      "https://www.facebook.com/profile.php?id=100012345678901",
+      "https://www.facebook.com/profile.php?id=100012345678901",
+    ],
+  ];
+  for (const [input, expected] of accepted) {
+    assert.equal(normalizeFacebookProfileUrl(input), expected);
+    assert.equal(isValidFacebookProfileUrl(input), true);
+  }
+
+  const rejected = [
+    "",
+    "   ",
+    "http://facebook.com/jane.doe",
+    "https://facebook.com.evil.example/jane.doe",
+    "https://facebook.com@evil.example/jane.doe",
+    "https://facebook.com:8443/jane.doe",
+    "https://facebook.com./jane.doe",
+    "https://facebook.com\\@evil.example/jane.doe",
+    "javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "https://facebook.com/",
+    "https://facebook.com/groups/some-group",
+    "https://facebook.com/jane.doe/posts/123",
+    "https://facebook.com/jane%2Fdoe",
+    "https://facebook.com/profile.php",
+    "https://facebook.com/profile.php?id=abc",
+    "https://facebook.com/profile.php?id=123&id=456",
+    "https://facebook.com/" + "a".repeat(2030),
+    null,
+    123,
+  ];
+  for (const input of rejected) {
+    assert.equal(normalizeFacebookProfileUrl(input), "", JSON.stringify(input));
+    assert.equal(isValidFacebookProfileUrl(input), false, JSON.stringify(input));
+  }
+});
+
 test("message API normalization, stats, and filtering preserve privacy-safe status fields", () => {
   const apiMessage = {
     id: "AbCdEfGhIjKlMnOp",
     senderName: "Maya",
+    facebookUrl: "https://www.facebook.com/maya.profile",
     content: "A wish for 2027.",
     category: "dreams-wishes",
     appearance: "midnight-blue",
@@ -586,6 +647,7 @@ test("message API normalization, stats, and filtering preserve privacy-safe stat
   assert.deepEqual(normalizeMessageFromApi(apiMessage), {
     id: "AbCdEfGhIjKlMnOp",
     senderName: "Maya",
+    facebookUrl: "https://www.facebook.com/maya.profile",
     content: "A wish for 2027.",
     category: "dreams-wishes",
     appearance: "midnight",
@@ -600,6 +662,7 @@ test("message API normalization, stats, and filtering preserve privacy-safe stat
   const normalizedPublic = normalizeMessageFromApi(publicMessage);
   assert.equal(normalizedPublic.isRead, false);
   assert.equal(normalizedPublic.isSaved, false);
+  assert.equal(normalizedPublic.facebookUrl, "https://www.facebook.com/maya.profile");
 
   assert.equal(normalizeMessageFromApi({ ...apiMessage, id: "bad" }), null);
   assert.equal(normalizeMessageFromApi(null), null);
@@ -610,6 +673,21 @@ test("message API normalization, stats, and filtering preserve privacy-safe stat
   });
   assert.equal(fallback.category, "new-beginnings");
   assert.equal(fallback.appearance, "classic");
+
+  const legacy = normalizeMessageFromApi({
+    id: "LegacyMsg1234567",
+    senderName: "Legacy",
+    content: "An older wish.",
+    category: "new-beginnings",
+    appearance: "classic",
+    createdAt: "2026-12-29T10:00:00.000Z",
+  });
+  assert.equal(legacy.facebookUrl, "");
+  const unsafe = normalizeMessageFromApi({
+    ...apiMessage,
+    facebookUrl: "https://facebook.com.evil.example/maya",
+  });
+  assert.equal(unsafe.facebookUrl, "");
 
   const list = normalizeMessagesFromApi({
     messages: [
@@ -677,9 +755,11 @@ test("message API client sends expected message endpoints, auth headers, and pay
   try {
     const payload = {
       senderName: "Maya",
+      facebookUrl: "https://www.facebook.com/maya.profile",
       content: "A wish.",
       category: "new-beginnings",
       appearance: "classic",
+      consent: true,
     };
     const submitted = await submitMessage(BOTTLE_ID, payload);
     assert.equal(submitted.message.id, "AbCdEfGhIjKlMnOp");
@@ -730,9 +810,11 @@ test("message API client validates input before fetch and maps message errors", 
   try {
     const payload = {
       senderName: "Maya",
+      facebookUrl: "https://www.facebook.com/maya.profile",
       content: "A wish.",
       category: "new-beginnings",
       appearance: "classic",
+      consent: true,
     };
     await assert.rejects(
       () => submitMessage("bad", payload),
@@ -740,6 +822,14 @@ test("message API client validates input before fetch and maps message errors", 
     );
     await assert.rejects(
       () => submitMessage(BOTTLE_ID, { senderName: "Maya" }),
+      (error) => error instanceof ApiError && error.code === "validation_error",
+    );
+    await assert.rejects(
+      () => submitMessage(BOTTLE_ID, { ...payload, consent: false }),
+      (error) => error instanceof ApiError && error.code === "validation_error",
+    );
+    await assert.rejects(
+      () => submitMessage(BOTTLE_ID, { ...payload, facebookUrl: "" }),
       (error) => error instanceof ApiError && error.code === "validation_error",
     );
     await assert.rejects(
@@ -801,9 +891,11 @@ test("message API client validates input before fetch and maps message errors", 
         () =>
           submitMessage(BOTTLE_ID, {
             senderName: "Maya",
+            facebookUrl: "https://www.facebook.com/maya.profile",
             content: "A wish.",
             category: "new-beginnings",
             appearance: "classic",
+            consent: true,
           }),
         (error) => {
           assert.ok(error instanceof ApiError);

@@ -7,8 +7,70 @@ import {
 
 export const MESSAGE_LIMITS = Object.freeze({
   senderName: 40,
+  facebookUrl: 2048,
   content: 600,
 });
+
+export const FACEBOOK_PROFILE_HOSTNAMES = Object.freeze([
+  "facebook.com",
+  "www.facebook.com",
+  "m.facebook.com",
+  "web.facebook.com",
+  "fb.com",
+  "www.fb.com",
+]);
+
+const FACEBOOK_RESERVED_PATHS = new Set([
+  "about",
+  "ads",
+  "blog",
+  "bookmarks",
+  "business",
+  "careers",
+  "developers",
+  "events",
+  "friends",
+  "fundraisers",
+  "games",
+  "gaming",
+  "groups",
+  "hashtag",
+  "help",
+  "home.php",
+  "jobs",
+  "live",
+  "login",
+  "marketplace",
+  "memories",
+  "messages",
+  "mom",
+  "notes",
+  "notifications",
+  "offers",
+  "pages",
+  "permalink.php",
+  "photo",
+  "photo.php",
+  "photos",
+  "places",
+  "policies",
+  "privacy",
+  "profile.php",
+  "reel",
+  "reels",
+  "saved",
+  "search",
+  "settings",
+  "share",
+  "sharer",
+  "stories",
+  "story.php",
+  "terms",
+  "video",
+  "videos",
+  "watch",
+  "weather",
+]);
 
 export const MESSAGE_CATEGORIES = Object.freeze(CATEGORIES.map((category) => category.id));
 export const MESSAGE_APPEARANCES = Object.freeze(NOTE_STYLES.map((style) => style.id));
@@ -95,6 +157,68 @@ export function sanitizeMessageContent(value) {
   return sanitizeMessageText(value, { multiline: true });
 }
 
+export function normalizeFacebookProfileUrl(value) {
+  if (typeof value !== "string") {
+    return "";
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed || [...trimmed].length > MESSAGE_LIMITS.facebookUrl) {
+    return "";
+  }
+  if (/[\s\u0000-\u001F\u007F\\]/.test(trimmed)) {
+    return "";
+  }
+  if (!/^https:\/\//i.test(trimmed)) {
+    return "";
+  }
+
+  let url;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return "";
+  }
+
+  if (url.protocol !== "https:" || url.username || url.password || url.port) {
+    return "";
+  }
+
+  const hostname = url.hostname.toLowerCase();
+  if (!FACEBOOK_PROFILE_HOSTNAMES.includes(hostname)) {
+    return "";
+  }
+
+  if (url.pathname === "/profile.php") {
+    const ids = url.searchParams.getAll("id");
+    if (ids.length !== 1 || !/^\d{1,30}$/.test(ids[0])) {
+      return "";
+    }
+    return `https://${hostname}/profile.php?id=${ids[0]}`;
+  }
+
+  const match = /^\/([A-Za-z0-9._-]{1,64})\/?$/.exec(url.pathname);
+  if (!match) {
+    return "";
+  }
+  const username = match[1];
+  if (
+    username === "." ||
+    username === ".." ||
+    !/[A-Za-z0-9]/.test(username) ||
+    FACEBOOK_RESERVED_PATHS.has(username.toLowerCase())
+  ) {
+    return "";
+  }
+
+  const trailing = url.pathname.endsWith("/") ? "/" : "";
+  return `https://${hostname}/${username}${trailing}`;
+}
+
+export function isValidFacebookProfileUrl(value) {
+  return Boolean(normalizeFacebookProfileUrl(value));
+}
+
 function visibleText(value) {
   return String(value ?? "").replace(INVISIBLE_TEST, "");
 }
@@ -148,7 +272,7 @@ export function validateMessageDraft(draft) {
 
   const senderName = sanitizeSenderName(source.senderName);
   if (!senderName) {
-    errors.senderName = "Please add your name so the wish can be signed.";
+    errors.senderName = "Please enter your name.";
   } else if (countMessageCharacters(senderName) > MESSAGE_LIMITS.senderName) {
     errors.senderName = "Keep your name to 40 characters or fewer.";
   } else if (
@@ -160,9 +284,13 @@ export function validateMessageDraft(draft) {
     errors.senderName = "Please use a name other than Anonymous.";
   }
 
+  if (!normalizeFacebookProfileUrl(source.facebookUrl)) {
+    errors.facebookUrl = "Please provide a valid Facebook profile URL.";
+  }
+
   const content = sanitizeMessageContent(source.content);
   if (!content || isInvisibleOnly(content)) {
-    errors.content = "Please write a wish before sending it.";
+    errors.content = "Please write a message before sending.";
   } else if (countMessageCharacters(content) > MESSAGE_LIMITS.content) {
     errors.content = "Keep your wish to 600 characters or fewer.";
   }
@@ -176,6 +304,11 @@ export function validateMessageDraft(draft) {
     errors.appearance = "Choose a note appearance.";
   }
 
+  if (source.consent !== true) {
+    errors.consent =
+      "Please confirm that you understand how your information and message will be shared.";
+  }
+
   return errors;
 }
 
@@ -183,11 +316,13 @@ export function buildMessagePayload(draft) {
   const source = isPlainObject(draft) ? draft : {};
   return {
     senderName: sanitizeSenderName(source.senderName),
+    facebookUrl: normalizeFacebookProfileUrl(source.facebookUrl) || "",
     content: sanitizeMessageContent(source.content),
     category: normalizeMessageCategory(source.category) || MESSAGE_CATEGORIES[0],
     appearance:
       normalizeMessageAppearance(source.appearance ?? source.noteStyle) ||
       MESSAGE_APPEARANCES[0],
+    consent: source.consent === true,
   };
 }
 
@@ -199,6 +334,7 @@ export function normalizeMessageFromApi(apiMessage) {
   return {
     id: apiMessage.id,
     senderName: typeof apiMessage.senderName === "string" ? apiMessage.senderName : "",
+    facebookUrl: normalizeFacebookProfileUrl(apiMessage.facebookUrl) || "",
     content: typeof apiMessage.content === "string" ? apiMessage.content : "",
     category: normalizeMessageCategory(apiMessage.category) || MESSAGE_CATEGORIES[0],
     appearance: normalizeMessageAppearance(apiMessage.appearance) || MESSAGE_APPEARANCES[0],

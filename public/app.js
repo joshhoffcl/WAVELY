@@ -25,6 +25,31 @@ const VALID_VIEWS = new Set(["home", "create", "owner", "visitor", "wish"]);
 
 let homeRevealInitialized = false;
 let syncCountdown = null;
+let lastGlobalErrorToastAt = 0;
+
+function initErrorHandling() {
+  const report = (label, error) => {
+    const name = error && typeof error === "object" && error.name ? error.name : "Error";
+    console.error(`WAVELY ${label}:`, name);
+    const now = Date.now();
+    if (now - lastGlobalErrorToastAt < 1800) {
+      return;
+    }
+    lastGlobalErrorToastAt = now;
+    showToast("Something went wrong. Please try again.", {
+      tone: "error",
+      duration: 4600,
+    });
+  };
+
+  window.addEventListener("error", (event) => {
+    report("runtime error", event.error);
+  });
+
+  window.addEventListener("unhandledrejection", (event) => {
+    report("unhandled rejection", event.reason);
+  });
+}
 
 function parseRoute() {
   const raw = window.location.hash || "#/";
@@ -371,6 +396,7 @@ function renderRoute({ initial = false } = {}) {
 }
 
 function init() {
+  initErrorHandling();
   document.documentElement.classList.add("js");
   initMetadata();
   initNavigation();

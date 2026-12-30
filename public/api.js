@@ -1,5 +1,5 @@
 import { isValidBottleId } from "./bottle-model.js";
-import { isValidMessageId } from "./message-model.js";
+import { isValidFacebookProfileUrl, isValidMessageId } from "./message-model.js";
 
 const API_BASE = "/api/bottles";
 const MESSAGES_BASE = "/api/messages";
@@ -217,9 +217,12 @@ export async function submitMessage(bottleId, input) {
     typeof input !== "object" ||
     Array.isArray(input) ||
     typeof input.senderName !== "string" ||
+    typeof input.facebookUrl !== "string" ||
+    !isValidFacebookProfileUrl(input.facebookUrl) ||
     typeof input.content !== "string" ||
     typeof input.category !== "string" ||
-    typeof input.appearance !== "string"
+    typeof input.appearance !== "string" ||
+    input.consent !== true
   ) {
     throw new ApiError("Please check the wish details and try again.", {
       code: "validation_error",

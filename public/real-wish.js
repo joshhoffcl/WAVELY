@@ -1,5 +1,5 @@
 import { createBottleArtwork } from "./art.js";
-import { describeMessageError, submitMessage } from "./api.js";
+import { ApiError, describeMessageError, submitMessage } from "./api.js";
 import { CATEGORIES, NOTE_STYLES } from "./demo.js";
 import { iconMarkup, refreshIcons } from "./icons.js";
 import {
@@ -13,6 +13,7 @@ import { escapeHtml, prefersReducedMotion, showToast } from "./ui.js";
 
 let flightTimer = null;
 let flightToken = 0;
+let previewPlacementCleanup = null;
 
 function arrowIcon() {
   return iconMarkup("arrow-right", "icon-arrow");
@@ -61,6 +62,9 @@ function fieldConfig(field) {
   if (field === "senderName") {
     return { errorId: "wish-senderName-error", inputId: "wish-name" };
   }
+  if (field === "facebookUrl") {
+    return { errorId: "wish-facebookUrl-error", inputId: "wish-facebook" };
+  }
   if (field === "content") {
     return { errorId: "wish-message-error", inputId: "wish-message" };
   }
@@ -69,6 +73,9 @@ function fieldConfig(field) {
   }
   if (field === "appearance") {
     return { errorId: "wish-appearance-error", inputId: null };
+  }
+  if (field === "consent") {
+    return { errorId: "wish-consent-error", inputId: "wish-consent" };
   }
   return { errorId: "", inputId: null };
 }
@@ -90,6 +97,10 @@ export function renderRealWishView(
   }
 
   hideRealWishFlight();
+  if (typeof previewPlacementCleanup === "function") {
+    previewPlacementCleanup();
+    previewPlacementCleanup = null;
+  }
 
   const visibility = bottle.messageVisibility === "link-access" ? "link-access" : "owner-only";
   const privacyDetail =
@@ -125,11 +136,19 @@ export function renderRealWishView(
       <form class="compose-card" id="wish-form" novalidate>
         <div class="field">
           <div class="field__label-row">
-            <label class="field__label" for="wish-name">Sender’s name</label>
-            <span class="field__required">Required</span>
+            <label class="field__label" for="wish-name">Your Name <span class="field__required" aria-hidden="true">*</span></label>
           </div>
-          <input class="field__input" id="wish-name" name="senderName" type="text" maxlength="${MESSAGE_LIMITS.senderName}" autocomplete="name" placeholder="Your name" aria-describedby="wish-senderName-error">
+          <input class="field__input" id="wish-name" name="senderName" type="text" maxlength="${MESSAGE_LIMITS.senderName}" autocomplete="name" autocapitalize="words" placeholder="Enter your name" aria-describedby="wish-senderName-error" required aria-required="true">
           <p class="field__error" id="wish-senderName-error" role="alert" hidden></p>
+        </div>
+
+        <div class="field">
+          <div class="field__label-row">
+            <label class="field__label" for="wish-facebook">Your Facebook Profile Link <span class="field__required" aria-hidden="true">*</span></label>
+          </div>
+          <input class="field__input field__input--url" id="wish-facebook" name="facebookUrl" type="url" inputmode="url" autocomplete="url" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="${MESSAGE_LIMITS.facebookUrl}" placeholder="https://www.facebook.com/your.profile" aria-describedby="wish-facebookUrl-hint wish-facebookUrl-error" required aria-required="true">
+          <p class="field__hint" id="wish-facebookUrl-hint">Add your Facebook profile link so the bottle owner knows who sent this message.</p>
+          <p class="field__error" id="wish-facebookUrl-error" role="alert" hidden></p>
         </div>
 
         <div class="field">
@@ -137,7 +156,7 @@ export function renderRealWishView(
             <label class="field__label" for="wish-message">Your message</label>
             <span class="field__count" id="wish-message-count">0 / ${MESSAGE_LIMITS.content}</span>
           </div>
-          <textarea class="wish-textarea" id="wish-message" name="content" rows="7" maxlength="${MESSAGE_LIMITS.content}" placeholder="Write your New Year wish..." aria-describedby="wish-message-error wish-message-hint"></textarea>
+          <textarea class="wish-textarea" id="wish-message" name="content" rows="7" maxlength="${MESSAGE_LIMITS.content}" placeholder="Write your New Year wish..." aria-describedby="wish-message-error wish-message-hint" required aria-required="true"></textarea>
           <p class="field__hint" id="wish-message-hint">A few lines are plenty. Your message appears as plain text on a paper note.</p>
           <p class="field__error" id="wish-message-error" role="alert" hidden></p>
         </div>
@@ -154,20 +173,32 @@ export function renderRealWishView(
           <p class="field__error" id="wish-appearance-error" role="alert" hidden></p>
         </fieldset>
 
-        <div class="privacy-note">
+        <div class="privacy-note" id="wish-privacy-disclosure">
           <span class="privacy-note__icon" aria-hidden="true">${lockIcon()}</span>
-          <p>Your signed name and message will be shared with <strong>${escapeHtml(bottle.ownerName)}</strong> according to this bottle’s privacy settings. ${escapeHtml(privacyDetail)} Your wish is not anonymous.</p>
+          <div class="privacy-note__body">
+            <p>Your name, Facebook profile link, and message will be shared according to this bottle's privacy settings.</p>
+            <p class="privacy-note__detail">${escapeHtml(privacyDetail)}</p>
+          </div>
+        </div>
+
+        <div class="field consent-field">
+          <label class="consent-check" for="wish-consent">
+            <input class="consent-check__input" id="wish-consent" name="consent" type="checkbox" aria-describedby="wish-consent-error" required>
+            <span class="consent-check__box" aria-hidden="true">${iconMarkup("check")}</span>
+            <span class="consent-check__text">I understand how my information and message will be shared.</span>
+          </label>
+          <p class="field__error" id="wish-consent-error" role="alert" hidden></p>
         </div>
 
         <p class="field__error wish-form__error" id="wish-form-error" role="alert" hidden></p>
 
         <div class="wish-form__actions">
           <button class="button button--ghost" type="button" id="wish-cancel">Cancel</button>
-          <button class="button button--primary" type="submit" id="wish-submit">Send My Wish ${arrowIcon()}</button>
+          <button class="button button--primary" type="submit" id="wish-submit">Send Your Wish ${arrowIcon()}</button>
         </div>
       </form>
 
-      <aside class="wish-preview" aria-label="Live note preview">
+      <aside class="wish-preview" id="wish-preview" aria-label="Live note preview">
         <div class="wish-preview__card">
           <div class="wish-preview__head">
             <h2 class="wish-preview__title">Live preview</h2>
@@ -201,13 +232,20 @@ export function renderRealWishView(
 
   const draft = {
     senderName: "",
+    facebookUrl: "",
     content: "",
     category: CATEGORIES[0].id,
     noteStyle: NOTE_STYLES[0].id,
+    consent: false,
   };
 
   const form = container.querySelector("#wish-form");
+  const layout = container.querySelector(".wish-layout");
+  const previewPanel = container.querySelector("#wish-preview");
+  const privacyDisclosure = container.querySelector("#wish-privacy-disclosure");
   const nameInput = container.querySelector("#wish-name");
+  const facebookInput = container.querySelector("#wish-facebook");
+  const consentInput = container.querySelector("#wish-consent");
   const messageInput = container.querySelector("#wish-message");
   const messageCount = container.querySelector("#wish-message-count");
   const categoryGrid = container.querySelector("#wish-category-grid");
@@ -244,10 +282,68 @@ export function renderRealWishView(
 
   const showErrors = (errors) => {
     setFieldError("senderName", errors.senderName ?? "");
+    setFieldError("facebookUrl", errors.facebookUrl ?? "");
     setFieldError("content", errors.content ?? "");
     setFieldError("category", errors.category ?? "");
     setFieldError("appearance", errors.appearance ?? "");
+    setFieldError("consent", errors.consent ?? "");
   };
+
+  const focusField = (field) => {
+    if (field === "senderName") {
+      nameInput?.focus();
+    } else if (field === "facebookUrl") {
+      facebookInput?.focus();
+    } else if (field === "content") {
+      messageInput?.focus();
+    } else if (field === "category") {
+      categoryGrid?.querySelector('input[name="category"]')?.focus();
+    } else if (field === "appearance") {
+      noteStyleGrid?.querySelector('input[name="noteStyle"]')?.focus();
+    } else if (field === "consent") {
+      consentInput?.focus();
+    }
+  };
+
+  const placePreview = () => {
+    if (!form || !layout || !previewPanel || !privacyDisclosure) {
+      return;
+    }
+    const narrow =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 980px)").matches;
+    if (narrow) {
+      if (
+        previewPanel.parentElement !== form ||
+        previewPanel.nextElementSibling !== privacyDisclosure
+      ) {
+        form.insertBefore(previewPanel, privacyDisclosure);
+      }
+      previewPanel.classList.add("wish-preview--inline");
+    } else {
+      if (previewPanel.parentElement !== layout) {
+        layout.appendChild(previewPanel);
+      }
+      previewPanel.classList.remove("wish-preview--inline");
+    }
+  };
+
+  if (typeof window.matchMedia === "function") {
+    const narrowQuery = window.matchMedia("(max-width: 980px)");
+    const onNarrowChange = () => {
+      if (container.isConnected) {
+        placePreview();
+      }
+    };
+    if (typeof narrowQuery.addEventListener === "function") {
+      narrowQuery.addEventListener("change", onNarrowChange);
+      previewPlacementCleanup = () => narrowQuery.removeEventListener("change", onNarrowChange);
+    } else if (typeof narrowQuery.addListener === "function") {
+      narrowQuery.addListener(onNarrowChange);
+      previewPlacementCleanup = () => narrowQuery.removeListener(onNarrowChange);
+    }
+  }
+  placePreview();
 
   const setFormError = (message) => {
     if (!formError) {
@@ -326,10 +422,14 @@ export function renderRealWishView(
 
   const resetForm = () => {
     draft.senderName = "";
+    draft.facebookUrl = "";
     draft.content = "";
     draft.category = CATEGORIES[0].id;
     draft.noteStyle = NOTE_STYLES[0].id;
+    draft.consent = false;
     if (nameInput) nameInput.value = "";
+    if (facebookInput) facebookInput.value = "";
+    if (consentInput) consentInput.checked = false;
     if (messageInput) messageInput.value = "";
     showErrors({});
     clearFormError();
@@ -353,22 +453,25 @@ export function renderRealWishView(
       return;
     }
     submitButton.disabled = busy;
-    submitButton.innerHTML = busy ? "Sending…" : `Send My Wish ${arrowIcon()}`;
-    if (!busy) {
-      refreshIcons(submitButton);
-    }
+    submitButton.setAttribute("aria-busy", String(busy));
+    submitButton.innerHTML = busy
+      ? `${iconMarkup("loader-circle", "icon-spin")}<span>Sending…</span>`
+      : `Send Your Wish ${arrowIcon()}`;
+    refreshIcons(submitButton);
   };
 
   const applyServerErrors = (error) => {
     if (!error || error.code !== "validation_error" || !Array.isArray(error.details)) {
-      return;
+      return "";
     }
     const mapped = {};
     for (const entry of error.details) {
       if (
         entry &&
         typeof entry.field === "string" &&
-        ["senderName", "content", "category", "appearance"].includes(entry.field) &&
+        ["senderName", "facebookUrl", "content", "category", "appearance", "consent"].includes(
+          entry.field,
+        ) &&
         typeof entry.message === "string"
       ) {
         mapped[entry.field] = entry.message;
@@ -377,6 +480,9 @@ export function renderRealWishView(
     if (Object.keys(mapped).length > 0) {
       showErrors(mapped);
     }
+    return ["senderName", "facebookUrl", "content", "category", "appearance", "consent"].find(
+      (field) => mapped[field],
+    ) ?? "";
   };
 
   const playFlight = (wish) => {
@@ -470,6 +576,18 @@ export function renderRealWishView(
     updatePreview();
   });
 
+  facebookInput?.addEventListener("input", () => {
+    draft.facebookUrl = facebookInput.value;
+    setFieldError("facebookUrl", "");
+    clearFormError();
+  });
+
+  consentInput?.addEventListener("change", () => {
+    draft.consent = consentInput.checked;
+    setFieldError("consent", "");
+    clearFormError();
+  });
+
   messageInput?.addEventListener("input", () => {
     draft.content = messageInput.value;
     setFieldError("content", "");
@@ -514,15 +632,7 @@ export function renderRealWishView(
     clearFormError();
     const firstInvalid = Object.keys(errors)[0];
     if (firstInvalid) {
-      if (firstInvalid === "senderName") {
-        nameInput?.focus();
-      } else if (firstInvalid === "content") {
-        messageInput?.focus();
-      } else if (firstInvalid === "category") {
-        categoryGrid?.querySelector('input[name="category"]')?.focus();
-      } else if (firstInvalid === "appearance") {
-        noteStyleGrid?.querySelector('input[name="noteStyle"]')?.focus();
-      }
+      focusField(firstInvalid);
       notify("Please check the highlighted fields before sending.", { tone: "error" });
       return;
     }
@@ -533,22 +643,30 @@ export function renderRealWishView(
     try {
       const payload = await submitMessage(bottle.id, buildMessagePayload(draft));
       const saved = normalizeMessageFromApi(payload.message);
-      submitting = false;
-      setSubmitBusy(false);
+      if (!saved) {
+        throw new ApiError("WAVELY returned an unexpected response. Please try again.", {
+          code: "invalid_response",
+          status: 201,
+        });
+      }
       if (typeof onSubmitted === "function") {
         onSubmitted(saved);
       }
       playFlight(draft);
     } catch (error) {
-      submitting = false;
-      setSubmitBusy(false);
       const message = describeMessageError(
         error,
         "We couldn’t send your wish right now. Please try again.",
       );
-      applyServerErrors(error);
+      const firstInvalid = applyServerErrors(error);
+      if (firstInvalid) {
+        focusField(firstInvalid);
+      }
       setFormError(message);
       notify(message, { tone: "error", duration: 4600 });
+    } finally {
+      submitting = false;
+      setSubmitBusy(false);
     }
   });
 

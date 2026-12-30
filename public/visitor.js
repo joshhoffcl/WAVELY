@@ -9,6 +9,10 @@ import {
 import { createBottleArtwork } from "./art.js";
 import { iconMarkup, refreshIcons } from "./icons.js";
 import {
+  MESSAGE_LIMITS,
+  normalizeFacebookProfileUrl,
+} from "./message-model.js";
+import {
   escapeHtml,
   navigate,
   prefersReducedMotion,
@@ -16,6 +20,7 @@ import {
 } from "./ui.js";
 
 let flightTimer = null;
+let previewPlacementCleanup = null;
 
 function arrowIcon() {
   return iconMarkup("arrow-right", "icon-arrow");
@@ -123,7 +128,7 @@ function renderVisitorView(container, { stateOverride } = {}) {
 
         <div class="visitor-actions">
           <button class="button button--primary" type="button" id="visitor-leave-wish"${paused ? ' disabled aria-disabled="true"' : ""}>${paused ? "Wishes Paused" : `Leave a Wish ${arrowIcon()}`}</button>
-          <span class="visitor-actions__note">${paused ? "New wishes are temporarily paused. Please come back later." : "No account needed. Just your name and a wish."}</span>
+          <span class="visitor-actions__note">${paused ? "New wishes are temporarily paused. Please come back later." : "No account needed. Add your name, Facebook link, and a wish."}</span>
         </div>
 
         <div class="visitor-count" id="visitor-count">
@@ -131,7 +136,7 @@ function renderVisitorView(container, { stateOverride } = {}) {
           <span>${escapeHtml(countText)}</span>
         </div>
 
-        <p class="visitor-privacy-note">${lockIcon()}<span>Only ${escapeHtml(bottle.ownerName)} can read the wishes inside. Your name and message will be shared with ${escapeHtml(bottle.ownerName)} according to this bottle’s privacy settings.</span></p>
+        <p class="visitor-privacy-note">${lockIcon()}<span>Only ${escapeHtml(bottle.ownerName)} can read the wishes inside. Your name, Facebook profile link, and message will be shared with ${escapeHtml(bottle.ownerName)} according to this bottle's privacy settings.</span></p>
       </div>
 
       <div class="visitor-hero__stage">
@@ -206,10 +211,26 @@ function noteStyleOptions(selected) {
   ).join("");
 }
 
+function fieldConfig(field) {
+  if (field === "senderName") {
+    return { errorId: "wish-senderName-error", inputId: "wish-name" };
+  }
+  if (field === "facebookUrl") {
+    return { errorId: "wish-facebookUrl-error", inputId: "wish-facebook" };
+  }
+  if (field === "content") {
+    return { errorId: "wish-message-error", inputId: "wish-message" };
+  }
+  if (field === "consent") {
+    return { errorId: "wish-consent-error", inputId: "wish-consent" };
+  }
+  return { errorId: "", inputId: null };
+}
+
 function setFieldError(field, message) {
-  const errorId = field === "senderName" ? "wish-senderName-error" : "wish-message-error";
-  const error = document.getElementById(errorId);
-  const input = document.getElementById(field === "senderName" ? "wish-name" : "wish-message");
+  const config = fieldConfig(field);
+  const error = config.errorId ? document.getElementById(config.errorId) : null;
+  const input = config.inputId ? document.getElementById(config.inputId) : null;
   if (error) {
     error.textContent = message;
     error.hidden = !message;
@@ -236,6 +257,10 @@ function hideWishFlight() {
 }
 
 function renderWishView(container, { stateOverride } = {}) {
+  if (typeof previewPlacementCleanup === "function") {
+    previewPlacementCleanup();
+    previewPlacementCleanup = null;
+  }
   const state = getState();
 
   if (stateOverride === "loading") {
@@ -255,9 +280,11 @@ function renderWishView(container, { stateOverride } = {}) {
 
   const draft = {
     senderName: "",
+    facebookUrl: "",
     content: "",
     category: CATEGORIES[0].id,
     noteStyle: NOTE_STYLES[0].id,
+    consent: false,
   };
 
   container.innerHTML = `<div class="container app-container">
@@ -277,19 +304,27 @@ function renderWishView(container, { stateOverride } = {}) {
       <form class="compose-card" id="wish-form" novalidate>
         <div class="field">
           <div class="field__label-row">
-            <label class="field__label" for="wish-name">Sender’s name</label>
-            <span class="field__required">Required</span>
+            <label class="field__label" for="wish-name">Your Name <span class="field__required" aria-hidden="true">*</span></label>
           </div>
-          <input class="field__input" id="wish-name" name="senderName" type="text" maxlength="40" autocomplete="name" placeholder="Your name" aria-describedby="wish-senderName-error">
+          <input class="field__input" id="wish-name" name="senderName" type="text" maxlength="${MESSAGE_LIMITS.senderName}" autocomplete="name" autocapitalize="words" placeholder="Enter your name" aria-describedby="wish-senderName-error" required aria-required="true">
           <p class="field__error" id="wish-senderName-error" role="alert" hidden></p>
         </div>
 
         <div class="field">
           <div class="field__label-row">
-            <label class="field__label" for="wish-message">Your message</label>
-            <span class="field__count" id="wish-message-count">0 / 600</span>
+            <label class="field__label" for="wish-facebook">Your Facebook Profile Link <span class="field__required" aria-hidden="true">*</span></label>
           </div>
-          <textarea class="wish-textarea" id="wish-message" name="content" rows="7" maxlength="600" placeholder="Write your New Year wish..." aria-describedby="wish-message-error wish-message-hint"></textarea>
+          <input class="field__input field__input--url" id="wish-facebook" name="facebookUrl" type="url" inputmode="url" autocomplete="url" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="${MESSAGE_LIMITS.facebookUrl}" placeholder="https://www.facebook.com/your.profile" aria-describedby="wish-facebookUrl-hint wish-facebookUrl-error" required aria-required="true">
+          <p class="field__hint" id="wish-facebookUrl-hint">Add your Facebook profile link so the bottle owner knows who sent this message.</p>
+          <p class="field__error" id="wish-facebookUrl-error" role="alert" hidden></p>
+        </div>
+
+        <div class="field">
+          <div class="field__label-row">
+            <label class="field__label" for="wish-message">Your message</label>
+            <span class="field__count" id="wish-message-count">0 / ${MESSAGE_LIMITS.content}</span>
+          </div>
+          <textarea class="wish-textarea" id="wish-message" name="content" rows="7" maxlength="${MESSAGE_LIMITS.content}" placeholder="Write your New Year wish..." aria-describedby="wish-message-error wish-message-hint" required aria-required="true"></textarea>
           <p class="field__hint" id="wish-message-hint">A few lines are plenty. Your message appears as plain text on a paper note.</p>
           <p class="field__error" id="wish-message-error" role="alert" hidden></p>
         </div>
@@ -304,19 +339,31 @@ function renderWishView(container, { stateOverride } = {}) {
           <div class="note-style-grid" id="wish-note-style-grid">${noteStyleOptions(draft.noteStyle)}</div>
         </fieldset>
 
-        <div class="privacy-note">
+        <div class="privacy-note" id="wish-privacy-disclosure">
           <span class="privacy-note__icon" aria-hidden="true">${lockIcon()}</span>
-          <p>Your signed name and message will be shared with <strong>${escapeHtml(bottle.ownerName)}</strong> according to this bottle’s privacy settings. Your wish is not anonymous.</p>
+          <div class="privacy-note__body">
+            <p>Your name, Facebook profile link, and message will be shared according to this bottle's privacy settings.</p>
+            <p class="privacy-note__detail">This frontend demo keeps everything in this browser tab.</p>
+          </div>
+        </div>
+
+        <div class="field consent-field">
+          <label class="consent-check" for="wish-consent">
+            <input class="consent-check__input" id="wish-consent" name="consent" type="checkbox" aria-describedby="wish-consent-error" required>
+            <span class="consent-check__box" aria-hidden="true">${iconMarkup("check")}</span>
+            <span class="consent-check__text">I understand how my information and message will be shared.</span>
+          </label>
+          <p class="field__error" id="wish-consent-error" role="alert" hidden></p>
         </div>
 
         <div class="wish-form__actions">
           <a class="button button--ghost" href="#/visitor">Cancel</a>
-          <button class="button button--primary" type="submit" id="wish-submit">Send My Wish ${arrowIcon()}</button>
+          <button class="button button--primary" type="submit" id="wish-submit">Send Your Wish ${arrowIcon()}</button>
         </div>
         <p class="demo-note demo-note--center">Frontend demo only - your wish is added to this tab’s preview and is not sent to a server.</p>
       </form>
 
-      <aside class="wish-preview" aria-label="Live note preview">
+      <aside class="wish-preview" id="wish-preview" aria-label="Live note preview">
         <div class="wish-preview__card">
           <div class="wish-preview__head">
             <h2 class="wish-preview__title">Live preview</h2>
@@ -349,7 +396,12 @@ function renderWishView(container, { stateOverride } = {}) {
   </div>`;
 
   const form = container.querySelector("#wish-form");
+  const layout = container.querySelector(".wish-layout");
+  const preview = container.querySelector("#wish-preview");
+  const privacyDisclosure = container.querySelector("#wish-privacy-disclosure");
   const nameInput = container.querySelector("#wish-name");
+  const facebookInput = container.querySelector("#wish-facebook");
+  const consentInput = container.querySelector("#wish-consent");
   const messageInput = container.querySelector("#wish-message");
   const messageCount = container.querySelector("#wish-message-count");
   const categoryGrid = container.querySelector("#wish-category-grid");
@@ -421,22 +473,67 @@ function renderWishView(container, { stateOverride } = {}) {
     const name = draft.senderName.trim();
     const content = draft.content.trim();
     if (!name) {
-      errors.senderName = "Please add your name so the wish can be signed.";
-    } else if ([...name].length > 40) {
+      errors.senderName = "Please enter your name.";
+    } else if ([...name].length > MESSAGE_LIMITS.senderName) {
       errors.senderName = "Keep your name to 40 characters or fewer.";
     }
+    if (!normalizeFacebookProfileUrl(draft.facebookUrl)) {
+      errors.facebookUrl = "Please provide a valid Facebook profile URL.";
+    }
     if (!content) {
-      errors.content = "Please write a wish before sending it.";
-    } else if ([...content].length > 600) {
+      errors.content = "Please write a message before sending.";
+    } else if ([...content].length > MESSAGE_LIMITS.content) {
       errors.content = "Keep your wish to 600 characters or fewer.";
+    }
+    if (draft.consent !== true) {
+      errors.consent =
+        "Please confirm that you understand how your information and message will be shared.";
     }
     return errors;
   };
 
   const showErrors = (errors) => {
     setFieldError("senderName", errors.senderName ?? "");
+    setFieldError("facebookUrl", errors.facebookUrl ?? "");
     setFieldError("content", errors.content ?? "");
+    setFieldError("consent", errors.consent ?? "");
   };
+
+  const placePreview = () => {
+    if (!form || !layout || !preview || !privacyDisclosure) {
+      return;
+    }
+    const narrow =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 980px)").matches;
+    if (narrow) {
+      if (preview.parentElement !== form || preview.nextElementSibling !== privacyDisclosure) {
+        form.insertBefore(preview, privacyDisclosure);
+      }
+      preview.classList.add("wish-preview--inline");
+    } else {
+      if (preview.parentElement !== layout) {
+        layout.appendChild(preview);
+      }
+      preview.classList.remove("wish-preview--inline");
+    }
+  };
+  if (typeof window.matchMedia === "function") {
+    const narrowQuery = window.matchMedia("(max-width: 980px)");
+    const onNarrowChange = () => {
+      if (container.isConnected) {
+        placePreview();
+      }
+    };
+    if (typeof narrowQuery.addEventListener === "function") {
+      narrowQuery.addEventListener("change", onNarrowChange);
+      previewPlacementCleanup = () => narrowQuery.removeEventListener("change", onNarrowChange);
+    } else if (typeof narrowQuery.addListener === "function") {
+      narrowQuery.addListener(onNarrowChange);
+      previewPlacementCleanup = () => narrowQuery.removeListener(onNarrowChange);
+    }
+  }
+  placePreview();
 
   const completeWish = (wish) => {
     const flight = document.getElementById("wish-flight");
@@ -515,6 +612,16 @@ function renderWishView(container, { stateOverride } = {}) {
     updatePreview();
   });
 
+  facebookInput.addEventListener("input", () => {
+    draft.facebookUrl = facebookInput.value;
+    setFieldError("facebookUrl", "");
+  });
+
+  consentInput.addEventListener("change", () => {
+    draft.consent = consentInput.checked;
+    setFieldError("consent", "");
+  });
+
   messageInput.addEventListener("input", () => {
     draft.content = messageInput.value;
     setFieldError("content", "");
@@ -545,27 +652,40 @@ function renderWishView(container, { stateOverride } = {}) {
     showErrors(errors);
     const firstInvalid = Object.keys(errors)[0];
     if (firstInvalid) {
-      const input = firstInvalid === "senderName" ? nameInput : messageInput;
+      const input =
+        firstInvalid === "senderName"
+          ? nameInput
+          : firstInvalid === "facebookUrl"
+            ? facebookInput
+            : firstInvalid === "content"
+              ? messageInput
+              : consentInput;
       input?.focus();
-      showToast("Please add your name and a wish before sending.", { tone: "error" });
+      showToast("Please check the highlighted fields before sending.", { tone: "error" });
       return;
     }
 
     const wish = {
       senderName: draft.senderName.trim(),
+      facebookUrl: normalizeFacebookProfileUrl(draft.facebookUrl),
       content: draft.content.trim(),
       category: draft.category,
       noteStyle: draft.noteStyle,
+      consent: true,
     };
     playFlight(wish);
   });
 
   const resetForm = () => {
     draft.senderName = "";
+    draft.facebookUrl = "";
     draft.content = "";
     draft.category = CATEGORIES[0].id;
     draft.noteStyle = NOTE_STYLES[0].id;
+    draft.consent = false;
     nameInput.value = "";
+    facebookInput.value = "";
+    consentInput.checked = false;
     messageInput.value = "";
     showErrors({});
     updateCount();

@@ -17,6 +17,12 @@ Shipped in the repository:
 - **Live verification**: **43/43 live API smoke checks** and **25/25 live headless-Chrome UI checks** passed against `https://wavely-offcl.vercel.app`, including disposable bottle creation, owner key generation, Upstash persistence, wish submission, owner-only privacy (403/no leak), link-access privacy, owner recovery, customize/save, pause/resume, share dialog/story-card download, and permanent deletion; all disposable test bottles were deleted. Zero CSP/console/page/log errors on the live site.
 - **Clean release commit**: repository changes committed as `Release: WAVELY 2027 production-ready` (`d4ed421`) on `main`, plus follow-up documentation/engines commits, all pushed fast-forward to `origin/main`; no force push, no rewritten history, no production Redis data changes.
 
+Typography system (updated after launch):
+
+- **Self-hosted variable fonts:** Fraunces (roman + italic, weights 500–600) for display/editorial headings and Instrument Sans (roman, weights 400–700) for body/UI, replacing Cormorant Garamond + Manrope. All WOFF2 assets live under `public/assets/fonts/` with Latin and Latin Extended subsets (`unicode-range` loads Latin Extended only on demand) and OFL license files alongside them.
+- **Loading and CSP:** `public/index.html`, `lib/bottle-page.js` preload the 3 primary Latin files (`fraunces-latin-roman.woff2`, `fraunces-latin-italic.woff2`, `instrument-sans-latin-roman.woff2`); Google Fonts links/preconnects were removed and CSP tightened to `style-src 'self' 'unsafe-inline'; font-src 'self'`.
+- **Type treatment:** refined editorial display scale (softer leading, `-0.02em` hero tracking, italic accents only on intentional words), tighter uppercase metadata labels (`0.14em`, weight 600), sentence-case buttons/nav, 16px body/input comfort pass, and matching Fraunces/Instrument Sans typography in the downloadable story card Canvas.
+
 Still requiring owner action / follow-up (see [Production launch checklist](#production-launch-checklist-phase-7)):
 
 - Connect the Vercel project to GitHub in Vercel (CLI deployment is live; Git-triggered preview/production deployments are not yet connected).
@@ -42,7 +48,7 @@ Implemented in Phase 6:
   - Homepage now has canonical, `og:url`, `og:locale`, `og:image` (1200×630 PNG, type, width, height, alt), `og:title`, `og:description`, `twitter:card=summary_large_image`, `twitter:title`, `twitter:description`, `twitter:image`, and `twitter:image:alt`; `app.js` resolves canonical/OG/Twitter image URLs to the absolute origin at runtime.
   - Bottle pages keep their escaped, server-rendered absolute metadata with added image type, locale, and Twitter image alt; unavailable/error pages now include default description, canonical, Open Graph, Twitter, and `noindex` metadata.
 - **Security headers & CSP**:
-  - `vercel.json` adds `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`, and a scoped `Content-Security-Policy` allowing only same-origin scripts/connections, Google Fonts styles/fonts, inline styles required by existing SVG/JS styling, and self/data/blob images.
+  - `vercel.json` adds `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`, and a scoped `Content-Security-Policy` allowing only same-origin scripts/connections/fonts, inline styles required by existing SVG/JS styling, and self/data/blob images (Google Fonts is no longer used).
   - `lib/http.js` now applies baseline security headers to JSON, HTML, and 204 responses and sets the same CSP on server-rendered HTML; `Vary: Authorization` and `Cache-Control: no-store` are preserved.
   - Browser QA against a local harness applying the `vercel.json` headers recorded **zero CSP violations, zero console errors, zero uncaught page errors, and zero unexpected log errors**.
 - **Accessibility polish**:
@@ -597,7 +603,7 @@ For WAVELY’s New Year 2027 audience (countdown explicitly targets **Asia/Manil
 | Owner actions return `401` | Wrong/lost owner key or malformed Authorization header | Use saved owner key/backup; WAVELY cannot recover a lost key. Do not put keys in query strings. |
 | `429 rate_limited` during tests | Rate limit hit (defaults 10 creates / 20 messages per 60s per hashed IP) | Wait for `Retry-After`; use optional env overrides only deliberately; do not disable limits in production. |
 | Browser CSP errors after frontend change | New script/style/font/image origin not allowed by CSP | Update CSP consistently in `lib/http.js` and `vercel.json`, update Phase 6 test, and rerun browser QA. |
-| Google Fonts fail/fallback fonts appear | Network/CSP block | Confirm `style-src` allows `https://fonts.googleapis.com` and `font-src` allows `https://fonts.gstatic.com`; fallback stack remains usable. |
+| Self-hosted fonts fail/fallback fonts appear | Missing `/assets/fonts/*.woff2` asset or wrong CSP | Confirm `font-src 'self'` and that `/assets/fonts/` returns `200`; fallback stack remains usable. |
 | Share links use a preview URL | Link generated while on preview host | Test/generate on production domain; preview host behavior is expected. |
 | Slow API responses | Vercel function region differs from Upstash region | Confirm `vercel.json` `"regions": ["sin1"]` and Upstash primary region `sin1`; check deployment summary. |
 | Env var change has no effect | Existing deployment not redeployed | Redeploy after editing Vercel env vars. |

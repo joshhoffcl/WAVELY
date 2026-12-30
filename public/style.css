@@ -22,6 +22,61 @@
    20. Reduced motion
    ========================================================================== */
 
+/* Self-hosted variable fonts — Fraunces (display) + Instrument Sans (body/UI) */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url("/assets/fonts/fraunces-latin-roman.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url("/assets/fonts/fraunces-latin-ext-roman.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-style: italic;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url("/assets/fonts/fraunces-latin-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-style: italic;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url("/assets/fonts/fraunces-latin-ext-italic.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/fonts/instrument-sans-latin-roman.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/fonts/instrument-sans-latin-ext-roman.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 /* 1. Design tokens */
 :root {
   --midnight: #071A33;
@@ -47,8 +102,10 @@
   --border: rgba(234, 242, 248, 0.12);
   --border-strong: rgba(217, 180, 106, 0.32);
 
-  --font-display: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --font-body: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --tracking-label: 0.14em;
+  --leading-display: 0.96;
 
   --container-width: 1180px;
   --gutter: clamp(20px, 5vw, 48px);
@@ -103,7 +160,8 @@ body {
   overflow-x: clip;
   font-family: var(--font-body);
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.65;
+  font-optical-sizing: auto;
   color: var(--text-primary);
   background-color: var(--midnight);
   background-image:
@@ -7182,4 +7240,83 @@ button.back-link {
     font-size: 0.75rem;
     letter-spacing: 0.04em;
   }
+}
+
+/* ==========================================================================
+   28. Typography refresh — Fraunces + Instrument Sans
+   ========================================================================== */
+.brand,
+.share-card__brand {
+  letter-spacing: 0.16em;
+}
+
+.hero__title {
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+}
+
+.section-title {
+  line-height: 1.04;
+  letter-spacing: -0.018em;
+}
+
+.app-title,
+.app-title--visitor {
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.countdown__title {
+  line-height: 1.05;
+}
+
+.hero__title em,
+.section-title em,
+.app-title em {
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* Metadata labels: calmer weight and tighter tracking */
+.eyebrow,
+.demo-badge,
+.stage-label,
+.stage-caption__owner,
+.principle-card__label,
+.footer-heading,
+.field__label,
+.field__required,
+.wish-card__status,
+.wish-card__category,
+.wish-card__style,
+.note-preview__category,
+.note-preview__date,
+.preview-modal__owner,
+.share-card__eyebrow,
+.share-link-box__label,
+.message-letter__category,
+.message-viewer__style,
+.message-viewer__context,
+.real-chip,
+.real-wish-count small,
+.story-card-caption,
+.owner-overview-item__label,
+.countdown__label,
+.legal-body h3 {
+  font-weight: 600;
+}
+
+.principle-card__label,
+.footer-heading,
+.share-card__eyebrow {
+  letter-spacing: var(--tracking-label);
+}
+
+.nav-link {
+  font-weight: 600;
+}
+
+.button {
+  font-weight: 600;
+  letter-spacing: 0.005em;
 }

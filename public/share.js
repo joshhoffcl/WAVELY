@@ -428,10 +428,10 @@ function drawBottleIllustration(ctx, model) {
   ctx.fillStyle = "#102B46";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "600 26px Manrope, 'Segoe UI', sans-serif";
+  ctx.font = "600 26px 'Instrument Sans', 'Segoe UI', sans-serif";
   ctx.fillText("WAVELY", cx, bodyTop + 202);
   ctx.fillStyle = "#9C7735";
-  ctx.font = "italic 500 42px 'Cormorant Garamond', Georgia, serif";
+  ctx.font = "italic 500 42px 'Fraunces', Georgia, serif";
   ctx.fillText("2027", cx, bodyTop + 242);
   ctx.restore();
 
@@ -567,10 +567,10 @@ function drawStoryCardScene(ctx, model) {
   drawStar(ctx, 540, 94, 6, "#D9B46A", 0.95);
   ctx.globalAlpha = 1;
   ctx.fillStyle = "#EAF2F8";
-  ctx.font = "600 34px Manrope, 'Segoe UI', sans-serif";
+  ctx.font = "600 34px 'Instrument Sans', 'Segoe UI', sans-serif";
   drawTrackedText(ctx, "WAVELY", 540, 164, 11, "center");
   ctx.fillStyle = "#D9B46A";
-  ctx.font = "600 20px Manrope, 'Segoe UI', sans-serif";
+  ctx.font = "600 20px 'Instrument Sans', 'Segoe UI', sans-serif";
   drawTrackedText(ctx, "NEW YEAR 2027", 540, 214, 6, "center");
   ctx.restore();
 
@@ -579,13 +579,13 @@ function drawStoryCardScene(ctx, model) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#EAF2F8";
-  ctx.font = "500 102px 'Cormorant Garamond', Georgia, serif";
+  ctx.font = "500 102px 'Fraunces', Georgia, serif";
   ctx.fillText("WAVELY 2027", 540, 322);
   ctx.fillStyle = "#D9B46A";
-  ctx.font = "600 23px Manrope, 'Segoe UI', sans-serif";
+  ctx.font = "600 23px 'Instrument Sans', 'Segoe UI', sans-serif";
   drawTrackedText(ctx, model.subtitle, 540, 392, 5, "center");
   ctx.fillStyle = "#F6E7C4";
-  ctx.font = "italic 500 44px 'Cormorant Garamond', Georgia, serif";
+  ctx.font = "italic 500 44px 'Fraunces', Georgia, serif";
   const quoteLines = wrapCanvasText(ctx, `“${model.quote}”`, 830, 2);
   quoteLines.forEach((line, index) => {
     ctx.fillText(line, 540, 476 + index * 56);
@@ -606,7 +606,7 @@ function drawStoryCardScene(ctx, model) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#EAF2F8";
-  ctx.font = "500 68px 'Cormorant Garamond', Georgia, serif";
+  ctx.font = "500 68px 'Fraunces', Georgia, serif";
   const titleLines = wrapCanvasText(ctx, model.title, 860, 2);
   const titleStart = titleLines.length === 1 ? 1552 : 1510;
   titleLines.forEach((line, index) => {
@@ -614,7 +614,7 @@ function drawStoryCardScene(ctx, model) {
   });
   const ownerY = titleStart + titleLines.length * 74 + 26;
   ctx.fillStyle = "#D9B46A";
-  ctx.font = "italic 500 42px 'Cormorant Garamond', Georgia, serif";
+  ctx.font = "italic 500 42px 'Fraunces', Georgia, serif";
   ctx.fillText(`From ${model.ownerName}`, 540, ownerY);
   ctx.restore();
 
@@ -622,7 +622,7 @@ function drawStoryCardScene(ctx, model) {
   ctx.save();
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
-  ctx.font = "600 27px Manrope, 'Segoe UI', sans-serif";
+  ctx.font = "600 27px 'Instrument Sans', 'Segoe UI', sans-serif";
   let linkText = model.displayLink;
   while (ctx.measureText(linkText).width > 780 && linkText.length > 12) {
     linkText = `${linkText.slice(0, -2)}…`;
@@ -638,10 +638,10 @@ function drawStoryCardScene(ctx, model) {
   ctx.fillStyle = "#EAF2F8";
   ctx.fillText(linkText, 540, linkY + 1);
   ctx.fillStyle = "#91A9BD";
-  ctx.font = "500 23px Manrope, 'Segoe UI', sans-serif";
+  ctx.font = "500 23px 'Instrument Sans', 'Segoe UI', sans-serif";
   drawTrackedText(ctx, "LEAVE A LITTLE WISH INSIDE", 540, 1832, 3, "center");
   ctx.fillStyle = "#D9B46A";
-  ctx.font = "italic 500 31px 'Cormorant Garamond', Georgia, serif";
+  ctx.font = "italic 500 31px 'Fraunces', Georgia, serif";
   ctx.fillText("Let your wishes find their way.", 540, 1880);
   ctx.restore();
 }

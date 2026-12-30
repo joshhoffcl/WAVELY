@@ -320,8 +320,10 @@ test("vercel headers and HTTP helpers ship CSP, HSTS, and baseline security head
   const csp = allHeaders["Content-Security-Policy"];
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /script-src 'self'/);
-  assert.match(csp, /style-src 'self' 'unsafe-inline' https:\/\/fonts\.googleapis\.com/);
-  assert.match(csp, /font-src 'self' https:\/\/fonts\.gstatic\.com/);
+  assert.match(csp, /style-src 'self' 'unsafe-inline'(?:;|$)/);
+  assert.match(csp, /font-src 'self'(?:;|$)/);
+  assert.equal(csp.includes("fonts.googleapis.com"), false);
+  assert.equal(csp.includes("fonts.gstatic.com"), false);
   assert.match(csp, /img-src 'self' data: blob:/);
   assert.match(csp, /connect-src 'self'/);
   assert.match(csp, /object-src 'none'/);

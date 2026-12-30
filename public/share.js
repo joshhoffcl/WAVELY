@@ -742,20 +742,25 @@ export async function copyText(text) {
   const textarea = document.createElement("textarea");
   textarea.value = text;
   textarea.setAttribute("readonly", "");
+  textarea.setAttribute("aria-hidden", "true");
   textarea.style.position = "fixed";
   textarea.style.top = "-9999px";
   textarea.style.left = "-9999px";
   textarea.style.opacity = "0";
+  textarea.style.fontSize = "16px";
   document.body.appendChild(textarea);
-  textarea.focus({ preventScroll: true });
-  textarea.select();
-  textarea.setSelectionRange(0, textarea.value.length);
 
-  const copied = document.execCommand("copy");
-  textarea.remove();
+  try {
+    textarea.focus({ preventScroll: true });
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
 
-  if (!copied) {
-    throw new Error("The browser rejected the copy command.");
+    const copied = document.execCommand("copy");
+    if (!copied) {
+      throw new Error("The browser rejected the copy command.");
+    }
+  } finally {
+    textarea.remove();
   }
 }
 

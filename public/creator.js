@@ -21,6 +21,7 @@ import {
   escapeHtml,
   navigate,
   openDialog,
+  scrollToTopInstant,
   showToast,
   wireDialog,
 } from "./ui.js";
@@ -442,8 +443,12 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
         ownerKey: payload.ownerKey,
         shareUrl: payload.shareUrl,
         keyPersisted,
-        onCreateAnother: () => renderCreatorView(container, { mode: "create" }),
+        onCreateAnother: () => {
+          renderCreatorView(container, { mode: "create" });
+          scrollToTopInstant();
+        },
       });
+      scrollToTopInstant();
     } catch (error) {
       let message;
       if (error instanceof ApiError && error.code === "validation_error") {

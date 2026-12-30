@@ -402,6 +402,7 @@ function renderWishView(container, { stateOverride } = {}) {
   const nameInput = container.querySelector("#wish-name");
   const facebookInput = container.querySelector("#wish-facebook");
   const consentInput = container.querySelector("#wish-consent");
+  const consentCheck = consentInput?.closest(".consent-check") ?? null;
   const messageInput = container.querySelector("#wish-message");
   const messageCount = container.querySelector("#wish-message-count");
   const categoryGrid = container.querySelector("#wish-category-grid");
@@ -451,6 +452,10 @@ function renderWishView(container, { stateOverride } = {}) {
       messageCount.textContent = `${length} / 600`;
       messageCount.classList.toggle("is-near-limit", length > 540);
     }
+  };
+
+  const syncConsentState = () => {
+    consentCheck?.classList.toggle("is-checked", Boolean(consentInput?.checked));
   };
 
   const syncSelections = () => {
@@ -619,6 +624,7 @@ function renderWishView(container, { stateOverride } = {}) {
 
   consentInput.addEventListener("change", () => {
     draft.consent = consentInput.checked;
+    syncConsentState();
     setFieldError("consent", "");
   });
 
@@ -687,6 +693,7 @@ function renderWishView(container, { stateOverride } = {}) {
     facebookInput.value = "";
     consentInput.checked = false;
     messageInput.value = "";
+    syncConsentState();
     showErrors({});
     updateCount();
     syncSelections();
@@ -713,6 +720,7 @@ function renderWishView(container, { stateOverride } = {}) {
 
   updateCount();
   updatePreview();
+  syncConsentState();
   renderContextArt();
   refreshIcons(container);
 }

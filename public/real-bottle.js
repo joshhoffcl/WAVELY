@@ -48,6 +48,7 @@ import {
   getInitial,
   openDialog,
   prefersReducedMotion,
+  scrollToTopInstant,
   showToast,
   truncate,
   wireDialog,
@@ -331,14 +332,14 @@ function openWishComposer() {
   state.wishOpen = true;
   state.customizeOpen = false;
   render();
-  window.scrollTo({ top: 0, behavior: "auto" });
+  scrollToTopInstant();
 }
 
 function closeWishComposer() {
   hideRealWishFlight();
   state.wishOpen = false;
   render();
-  window.scrollTo({ top: 0, behavior: "auto" });
+  scrollToTopInstant();
 }
 
 function handleWishSubmitted() {
@@ -353,7 +354,7 @@ async function returnToBottleFromWish() {
   state.wishOpen = false;
   await loadMessagesForCurrentMode({ force: true });
   render();
-  window.scrollTo({ top: 0, behavior: "auto" });
+  scrollToTopInstant();
 }
 
 async function returnToOwnerFromPreview() {
@@ -363,7 +364,7 @@ async function returnToOwnerFromPreview() {
   state.customizeOpen = false;
   await loadMessagesForCurrentMode({ force: true });
   render();
-  window.scrollTo({ top: 0, behavior: "auto" });
+  scrollToTopInstant();
 }
 
 async function enterVisitorPreview() {
@@ -373,7 +374,7 @@ async function enterVisitorPreview() {
   state.customizeOpen = false;
   await loadMessagesForCurrentMode({ force: true });
   render();
-  window.scrollTo({ top: 0, behavior: "auto" });
+  scrollToTopInstant();
 }
 
 function render() {
@@ -507,12 +508,19 @@ function showPrivacyError(message) {
   error.hidden = !message;
 }
 
+function syncPrivacySelection() {
+  for (const input of getPrivacyRadios()) {
+    input.closest(".visibility-option")?.classList.toggle("is-selected", input.checked);
+  }
+}
+
 function syncPrivacyDialog() {
   const visibility = state.bottle?.messageVisibility ?? "owner-only";
   for (const input of getPrivacyRadios()) {
     input.checked = input.value === visibility;
     input.disabled = Boolean(state.busy || state.privacyRequestPending);
   }
+  syncPrivacySelection();
   showPrivacyError("");
 }
 
@@ -1806,8 +1814,10 @@ function openMessageViewer(messageId, { readOnly = false } = {}) {
   if (letter) {
     letter.className = `message-letter note-style--${message.appearance || "classic"}`;
     letter.classList.remove("is-unfolding");
-    void letter.offsetWidth;
-    letter.classList.add("is-unfolding");
+    if (!prefersReducedMotion()) {
+      void letter.offsetWidth;
+      letter.classList.add("is-unfolding");
+    }
   }
   if (category) category.textContent = getMessageCategoryName(message.category);
   if (content) content.textContent = message.content;
@@ -2402,6 +2412,7 @@ function wireRealDialogs() {
     getPrivacyRadios().forEach((input) => {
       input.addEventListener("change", () => {
         if (input.checked) {
+          syncPrivacySelection();
           handlePrivacyRequest(input.value);
         }
       });

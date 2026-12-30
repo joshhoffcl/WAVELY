@@ -9,7 +9,7 @@ import {
   normalizeMessageFromApi,
   validateMessageDraft,
 } from "./message-model.js";
-import { escapeHtml, prefersReducedMotion, showToast } from "./ui.js";
+import { escapeHtml, prefersReducedMotion, scrollToTopInstant, showToast } from "./ui.js";
 
 let flightTimer = null;
 let flightToken = 0;
@@ -246,6 +246,7 @@ export function renderRealWishView(
   const nameInput = container.querySelector("#wish-name");
   const facebookInput = container.querySelector("#wish-facebook");
   const consentInput = container.querySelector("#wish-consent");
+  const consentCheck = consentInput?.closest(".consent-check") ?? null;
   const messageInput = container.querySelector("#wish-message");
   const messageCount = container.querySelector("#wish-message-count");
   const categoryGrid = container.querySelector("#wish-category-grid");
@@ -401,6 +402,10 @@ export function renderRealWishView(
     messageCount.classList.toggle("is-near-limit", length > 540);
   };
 
+  const syncConsentState = () => {
+    consentCheck?.classList.toggle("is-checked", Boolean(consentInput?.checked));
+  };
+
   const syncSelections = () => {
     categoryGrid?.querySelectorAll(".category-chip").forEach((chip) => {
       const selected = chip.dataset.category === draft.category;
@@ -431,6 +436,7 @@ export function renderRealWishView(
     if (facebookInput) facebookInput.value = "";
     if (consentInput) consentInput.checked = false;
     if (messageInput) messageInput.value = "";
+    syncConsentState();
     showErrors({});
     clearFormError();
     updateCount();
@@ -438,7 +444,7 @@ export function renderRealWishView(
     updatePreview();
     renderContextArt();
     nameInput?.focus();
-    window.scrollTo({ top: 0, behavior: "auto" });
+    scrollToTopInstant();
   };
 
   const setSubmitBusy = (busy) => {
@@ -584,6 +590,7 @@ export function renderRealWishView(
 
   consentInput?.addEventListener("change", () => {
     draft.consent = consentInput.checked;
+    syncConsentState();
     setFieldError("consent", "");
     clearFormError();
   });
@@ -693,6 +700,7 @@ export function renderRealWishView(
   updateCount();
   updatePreview();
   syncSelections();
+  syncConsentState();
   renderContextArt();
   refreshIcons(container);
 }

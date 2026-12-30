@@ -11,7 +11,7 @@ import { iconMarkup, refreshIcons } from "./icons.js";
 import { LEGAL_CONTENT } from "./legal-content.js";
 import { initRealBottlePage } from "./real-bottle.js";
 import { initShare } from "./share.js";
-import { openDialog, prefersReducedMotion, showToast, wireDialog } from "./ui.js";
+import { openDialog, prefersReducedMotion, scrollToTopInstant, showToast, wireDialog } from "./ui.js";
 
 const VIEW_TITLES = Object.freeze({
   home: "WAVELY - Let your wishes find their way.",
@@ -26,6 +26,8 @@ const VALID_VIEWS = new Set(["home", "create", "owner", "visitor", "wish"]);
 let homeRevealInitialized = false;
 let syncCountdown = null;
 let lastGlobalErrorToastAt = 0;
+let headerElement = null;
+let scrollFrameId = 0;
 
 function initErrorHandling() {
   const report = (label, error) => {
@@ -63,6 +65,29 @@ function parseRoute() {
   const path = pathPart.replace(/\/+$/, "") || "home";
   const view = VALID_VIEWS.has(path) ? path : "home";
   return { view, anchor: null, query: new URLSearchParams(queryPart) };
+}
+
+function updateHeaderState() {
+  if (!headerElement) {
+    return;
+  }
+  headerElement.classList.toggle("is-scrolled", window.scrollY > 12);
+}
+
+function scheduleScrollSync() {
+  if (scrollFrameId) {
+    return;
+  }
+  const run = () => {
+    scrollFrameId = 0;
+    updateHeaderState();
+    updateScrollSpy();
+  };
+  if (typeof window.requestAnimationFrame === "function") {
+    scrollFrameId = window.requestAnimationFrame(run);
+  } else {
+    scrollFrameId = window.setTimeout(run, 16);
+  }
 }
 
 function setActiveSection(active) {
@@ -155,26 +180,25 @@ function initNavigation() {
 
   if (typeof window.matchMedia === "function") {
     const desktopQuery = window.matchMedia("(min-width: 861px)");
-    desktopQuery.addEventListener("change", (event) => {
+    const closeOnDesktop = (event) => {
       if (event.matches) {
         setOpen(false);
       }
-    });
+    };
+    if (typeof desktopQuery.addEventListener === "function") {
+      desktopQuery.addEventListener("change", closeOnDesktop);
+    } else if (typeof desktopQuery.addListener === "function") {
+      desktopQuery.addListener(closeOnDesktop);
+    }
   }
 }
 
 function initHeaderState() {
-  const header = document.querySelector(".site-header");
-  if (!header) {
+  headerElement = document.querySelector(".site-header");
+  if (!headerElement) {
     return;
   }
-
-  const update = () => {
-    header.classList.toggle("is-scrolled", window.scrollY > 12);
-  };
-
-  update();
-  window.addEventListener("scroll", update, { passive: true });
+  updateHeaderState();
 }
 
 function initSkipLink() {
@@ -207,12 +231,17 @@ function initHomeReveal() {
     return;
   }
 
+  let remaining = items.length;
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add("is-visible");
           observer.unobserve(entry.target);
+          remaining -= 1;
+          if (remaining <= 0) {
+            observer.disconnect();
+          }
         }
       });
     },
@@ -388,7 +417,8 @@ function renderRoute({ initial = false } = {}) {
     renderBottleView(route.view, container, { query: route.query });
     refreshIcons();
     setActiveSection(route.view === "create" ? "create" : "");
-    window.scrollTo({ top: 0, behavior: "auto" });
+    scrollToTopInstant();
+    updateHeaderState();
     if (!initial) {
       main?.focus({ preventScroll: true });
     }
@@ -401,6 +431,8 @@ function init() {
   initMetadata();
   initNavigation();
   initHeaderState();
+  window.addEventListener("scroll", scheduleScrollSync, { passive: true });
+  window.addEventListener("resize", scheduleScrollSync, { passive: true });
   initSkipLink();
   initHomeReveal();
   initHomeArtwork();
@@ -416,8 +448,6 @@ function init() {
   }
 
   window.addEventListener("hashchange", () => renderRoute());
-  window.addEventListener("scroll", updateScrollSpy, { passive: true });
-  window.addEventListener("resize", updateScrollSpy, { passive: true });
 
   renderRoute({ initial: true });
 }

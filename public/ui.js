@@ -56,6 +56,24 @@ export function navigate(hash) {
   window.location.hash = hash;
 }
 
+export function scrollToTopInstant() {
+  if (typeof window === "undefined" || typeof window.scrollTo !== "function") {
+    return;
+  }
+  const root = typeof document !== "undefined" ? document.documentElement : null;
+  const previous = root?.style?.scrollBehavior ?? "";
+  if (root?.style) {
+    root.style.scrollBehavior = "auto";
+  }
+  try {
+    window.scrollTo(0, 0);
+  } finally {
+    if (root?.style) {
+      root.style.scrollBehavior = previous;
+    }
+  }
+}
+
 export function showToast(message, { tone = "default", duration = 3200 } = {}) {
   const toast = document.getElementById("toast");
   if (!toast) {
@@ -112,8 +130,11 @@ export function openDialog(dialog) {
   if (typeof dialog.showModal === "function") {
     dialog.showModal();
   } else {
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
     dialog.setAttribute("open", "");
   }
+  dialog.scrollTop = 0;
   syncModalState();
 }
 
@@ -126,6 +147,9 @@ export function closeDialog(dialog) {
     dialog.close();
   } else {
     dialog.removeAttribute("open");
+    if (wasOpen && typeof Event === "function" && typeof dialog.dispatchEvent === "function") {
+      dialog.dispatchEvent(new Event("close"));
+    }
   }
   syncModalState();
   if (wasOpen) {
@@ -171,6 +195,15 @@ export function wireDialog(dialog, { onClose } = {}) {
       dialog._wavelyOnClose();
     }
   });
+
+  if (typeof dialog.showModal !== "function") {
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeDialog(dialog);
+      }
+    });
+  }
 }
 
 export function confirmAction({

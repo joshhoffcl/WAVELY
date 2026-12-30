@@ -2,6 +2,18 @@
 
 WAVELY is a New Year 2027 personal bottle keepsake. Create a bottle, share one link, and let the people you love leave signed wishes for the year ahead. It is intentionally not a social network: there are no public profiles, discovery feeds, or follower counts.
 
+## WAVELY 2027 incremental enhancements (branch `feature/wavely-sender-mobile-motion`)
+
+This incremental pass preserves the zero-dependency static/vanilla architecture, routes, design system, owner-key model, and existing notification/dialog system while adding:
+
+- **Required sender identity:** every new wish requires a sender name, a valid Facebook profile link, and explicit consent. Labels, placeholders, helper copy, privacy disclosure, checkbox copy, and validation messages are exact and mirrored between the client and server.
+- **Strict Facebook profile URL validation:** HTTPS only, exact host allowlist (`facebook.com`, `www.facebook.com`, `m.facebook.com`, `web.facebook.com`, `fb.com`, `www.fb.com`), username or `profile.php?id=<digits>` paths only, no userinfo, non-443 ports, backslashes, whitespace, deceptive hosts, or tracking parameters. Host/path are canonicalized before storage. WAVELY does not fetch or verify profile identity or existence.
+- **Legacy compatibility:** old stored messages without a Facebook link remain readable and display the exact fallback `Facebook profile not provided.` No destructive Redis migration is performed.
+- **Comprehensive error handling:** client-side inline validation, focus on the first invalid field, error clearing on correction, preserved inputs on failure, duplicate-submit prevention, backend field-error mapping, confirmed-save-only success animation, and safe global `error`/`unhandledrejection` toasts.
+- **Mobile responsiveness:** on `<=980px` the live note preview moves inline inside the wish form (Name, Facebook profile link, Message, Category, Note appearance, Preview, Privacy disclosure, Consent, Send), with safe-area insets, `100dvh` fallbacks, 44px touch targets, 16px inputs, and refined 320/380/640/760px layouts. Verified no horizontal overflow from 320px to 1440px.
+- **Polished motion:** shared duration/easing tokens, restrained hero/ocean/form/success/letter/count/tab animations, reduced particle counts on mobile, and full `prefers-reduced-motion` support. Existing layout and artwork are preserved.
+- **Tests and QA:** automated coverage expanded to **155 tests**, including `tests/enhancements.test.js`; local headless-Chrome QA against a mock Redis harness verified validation copy, focus order, failure preservation, duplicate-submit blocking, saved-only success, legacy fallback, owner/public visibility, 320-1440px overflow, mobile form order, reduced motion, and zero console/page/log/network errors.
+
 ## Phase 7 status — Production deployment and launch
 
 Phase 7 prepared the completed Phase 1–6 application for a GitHub + Vercel + Upstash Redis production launch without changing the lightweight architecture, then deployed and verified production.
@@ -326,14 +338,18 @@ Requires `Content-Type: application/json` (`415 unsupported_media_type` otherwis
 ```json
 {
   "senderName": "Joshua",
+  "facebookUrl": "https://www.facebook.com/your.profile",
   "content": "Wishing you a bright and peaceful 2027!",
   "category": "new-beginnings",
-  "appearance": "champagne"
+  "appearance": "champagne",
+  "consent": true
 }
 ```
 
-- `senderName`: required, 1–40 Unicode code points, single-line plain text. Must contain a visible letter or number. Anonymous aliases (`Anonymous`, `anon`, `guest`, `unknown`, `stranger`, `someone`, `no name`, etc.) and invisible-only names are rejected.
-- `content`: required, 1–600 Unicode code points, multiline plain text. Blank/invisible-only content is rejected. Stored as plain text, never HTML.
+- `senderName`: required, 1–40 Unicode code points, single-line plain text. Must contain a visible letter or number. Anonymous aliases (`Anonymous`, `anon`, `guest`, `unknown`, `stranger`, `someone`, `no name`, etc.) and invisible-only names are rejected. Missing/blank → `Please enter your name.`
+- `facebookUrl`: required, max 2048 characters, strict HTTPS Facebook profile URL validation using the host/path allowlist above. Missing/invalid → `Please provide a valid Facebook profile URL.` Canonicalized before storage; WAVELY never fetches or verifies the link.
+- `content`: required, 1–600 Unicode code points, multiline plain text. Blank/invisible-only content is rejected. Stored as plain text, never HTML. Missing/blank → `Please write a message before sending.`
+- `consent`: required literal `true`. Missing or false → `Please confirm that you understand how your information and message will be shared.` Stored internally with the message but omitted from every API response.
 - `category`: required, one of the seven categories: `new-beginnings`, `thank-you-2026`, `dreams-wishes`, `love-friendship`, `encouragement`, `dear-stranger`, `random-thoughts`.
 - `appearance`: required, one of the five note appearances matching the Phase 2 frontend IDs: `classic`, `midnight`, `champagne`, `starlight`, `ocean`. For compatibility, the server also accepts and normalizes display-derived aliases: `classic-paper` → `classic`, `midnight-blue` → `midnight`, `champagne-gold` → `champagne`, `ocean-mist` → `ocean`. Responses and stored records always use the canonical frontend IDs.
 - Server-side checks before writing: valid JSON body, valid bottle ID, bottle exists, `acceptingMessages` is true, capacity (`messageCount` precheck; Lua `HLEN` is the final authority), and rate limit.
@@ -346,6 +362,7 @@ Requires `Content-Type: application/json` (`415 unsupported_media_type` otherwis
   "message": {
     "id": "AbCdEfGhIjKlMnOp",
     "senderName": "Joshua",
+    "facebookUrl": "https://www.facebook.com/your.profile",
     "content": "Wishing you a bright and peaceful 2027!",
     "category": "new-beginnings",
     "appearance": "champagne",
@@ -354,14 +371,14 @@ Requires `Content-Type: application/json` (`415 unsupported_media_type` otherwis
 }
 ```
 
-The public response omits `isRead`/`isSaved` and never contains owner keys or hashes. Error responses: `400 validation_error` (with field details), `400 invalid_json`/`invalid_request`, `403 messages_paused`, `404 not_found`, `409 bottle_full`, `413 payload_too_large`, `415 unsupported_media_type`, `429 rate_limited`, `500 message_creation_failed`/`server_error`, `503 storage_unavailable`.
+The public response omits `isRead`/`isSaved` and `consent`, and never contains owner keys or hashes. Error responses: `400 validation_error` (with field details), `400 invalid_json`/`invalid_request`, `403 messages_paused`, `404 not_found`, `409 bottle_full`, `413 payload_too_large`, `415 unsupported_media_type`, `429 rate_limited`, `500 message_creation_failed`/`server_error`, `503 storage_unavailable`.
 
 ### `GET /api/messages?bottle={ID}` — Retrieve wishes
 
-- **Valid owner bearer** (`Authorization: Bearer {ownerKey}`): `200` with `{ success: true, authorized: true, bottleId, messages, count }`. Each message includes `id`, `senderName`, `content`, `category`, `appearance`, `createdAt`, `isRead`, `isSaved`.
+- **Valid owner bearer** (`Authorization: Bearer {ownerKey}`): `200` with `{ success: true, authorized: true, bottleId, messages, count }`. Each message includes `id`, `senderName`, `facebookUrl`, `content`, `category`, `appearance`, `createdAt`, `isRead`, `isSaved`. `consent` is never returned.
 - **Authorization header present but invalid/malformed**: `401 unauthorized`; no messages are read or returned.
 - **No authorization + `owner-only` bottle**: `403 messages_private`. The handler returns before calling `HGETALL` on the messages hash, so no private content is read or leaked.
-- **No authorization + `link-access` bottle**: `200` with `{ success: true, authorized: false, bottleId, messages, count }`. Public messages include only `id`, `senderName`, `content`, `category`, `appearance`, `createdAt`; `isRead` and `isSaved` are never included.
+- **No authorization + `link-access` bottle**: `200` with `{ success: true, authorized: false, bottleId, messages, count }`. Public messages include only `id`, `senderName`, `facebookUrl`, `content`, `category`, `appearance`, `createdAt`; `isRead`, `isSaved`, and `consent` are never included.
 - Messages are returned newest first (`createdAt` descending, then `id` descending). Invalid bottle ID → `400`; missing bottle → `404`; storage failure → `503`.
 
 ### `PATCH /api/messages?bottle={ID}&id={messageId}` — Update owner status
@@ -432,15 +449,19 @@ Created lazily on the first message write. Each field is a message ID; each valu
 {
   "id": "AbCdEfGhIjKlMnOp",
   "senderName": "Joshua",
+  "facebookUrl": "https://www.facebook.com/your.profile",
   "content": "Wishing you a bright and peaceful 2027!",
   "category": "new-beginnings",
   "appearance": "champagne",
   "createdAt": "2026-12-29T10:00:00.000Z",
   "isRead": false,
-  "isSaved": false
+  "isSaved": false,
+  "consent": true
 }
 ```
 
+- Legacy message records created before this enhancement are read safely with `facebookUrl: ""` and `consent: false`; they are not destructively migrated. UI displays `Facebook profile not provided.` for missing legacy links.
+- `facebookUrl` is canonicalized and validated before storage; `consent` is stored internally as `true` and never returned by the API.
 - No owner key, owner key hash, or owner-only secret is ever stored in message JSON.
 - Redis removes the hash key automatically when its last field is deleted; the mock Redis mirrors this.
 - Deleting a bottle atomically deletes both `bottle:{ID}` and `bottle:{ID}:messages` in one `DEL` command; no message hash or orphaned bottle key remains.
@@ -466,7 +487,7 @@ Created lazily on the first message write. Each field is a message ID; each valu
 - **Verification:** `verifyOwnerKey` validates the 64-hex hash shape, recomputes the SHA-256 digest, and compares with `crypto.timingSafeEqual`.
 - **Transport:** owner operations use `Authorization: Bearer {ownerKey}` only. The key is never placed in a query string, share link, page HTML, metadata, or response body for GET/PATCH/DELETE. Requests with any malformed Authorization header on a message GET are rejected `401` rather than treated as public.
 - **Browser storage & backup UX:** after creation, the frontend stores the key in `localStorage` under `wavely:owner:{ID}` (with an in-memory fallback if storage is unavailable) and never includes it in URLs or logs. The creation success screen and owner dashboard show copy and **Download Key Backup** controls, generating a private `wavely-owner-key-{ID}.txt` file with the bottle link and key-loss warning. The UI warns that the key is private, only a hash is stored server-side, and ownership cannot be recovered through WAVELY’s account-free system if the key and saved copy are lost. A visitor can open the owner-key dialog to enter a saved key; wrong keys are rejected by the server and never stored. Invalid stored keys on page load are removed with a visible notice and fall back to visitor view. Failed deletion (including `401` and `503`) preserves the local key and owner view; the key is cleared only after a confirmed successful `204` deletion.
-- **Message privacy:** owner-only public GET returns `403` before reading messages; public serializers omit `isRead`/`isSaved`; link-access public cards/viewer show no owner statuses or management controls; owner-only visitor views never call the messages API; preview-as-visitor follows the same public rules. Privacy changes require confirmation in the UI and are enforced server-side immediately on the next request.
+- **Message privacy:** owner-only public GET returns `403` before reading messages; public serializers omit `isRead`/`isSaved`/`consent`; sender name and Facebook profile link follow the bottle's existing visibility (owner responses always include them; link-access public messages include them; owner-only public messages return 403 with no sender/content leak). Link-access public cards/viewer show no owner statuses or management controls; owner-only visitor views never call the messages API; preview-as-visitor follows the same public rules. The consent checkbox discloses that name, Facebook profile link, and message are shared according to the bottle's privacy settings. WAVELY does not fetch or verify Facebook profiles. Privacy changes require confirmation in the UI and are enforced server-side immediately on the next request.
 - **Share/story privacy:** share links, captions, native share payloads, and the Canvas story card include only the public bottle URL, public title, and owner display name. Owner keys, hashes, private messages, saved flags, and internal secrets never appear in share dialog DOM, story card text, filenames, or downloaded backups beyond the explicit private owner-key backup file.
 - **Input/output safety:** user text is sanitized as plain text and escaped with `escapeHtml` in dynamic page metadata and DOM templates; the live note preview uses `textContent`. Tests cover script-tag payloads, invisible/bidi characters, anonymous names, and code-point limits.
 - **Rate limiting:** bottle creation and message submission are limited per hashed IP identifier; Redis failures map to safe `503` responses. Optional environment overrides exist for tests/deployments.
@@ -628,7 +649,7 @@ For WAVELY’s New Year 2027 audience (countdown explicitly targets **Asia/Manil
 | Upstash production database is connected | **Verified** (Production) / **Requires owner action** (Preview staging) | `wavely-production` Upstash for Redis free plan, `sin1`, connected to Production; live CRUD/persistence passed. Separate staging DB unavailable on free Marketplace plan; configure paid/separate staging DB for Preview and never point Preview at production. |
 | Environment variables are configured | **Verified** (Production) / **Requires owner action** (Preview) | `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` added as Secrets to Production (mapped from Marketplace `KV_REST_API_URL`/`KV_REST_API_TOKEN`); Preview env intentionally unset until staging DB exists. |
 | Dynamic bottle routing works | **Verified** live | Live `/b/{ID}` 200 with absolute production metadata; deleted/missing bottle 404 unavailable page with noindex. |
-| API routes work | **Verified** live | 146 automated tests + 43/43 live API smoke checks against production Upstash. |
+| API routes work | **Verified** live | 146 automated tests at Phase 7; 155 automated tests on feature branch + 43/43 live API smoke checks against production Upstash. |
 | HTTPS works | **Verified** | `https://wavely-offcl.vercel.app` 200; HSTS/CSP/COOP/security headers verified live; Vercel-managed certificate. |
 | Bottle creation works | **Verified** live | UI and API creation returned 201/unique 16-char ID/owner key/absolute share link; persisted in Upstash. |
 | Message submission works | **Verified** live | UI and API wish submission persisted in Upstash and appeared in owner inbox; 403 while paused. |
@@ -649,10 +670,10 @@ npm run check
 npm run preflight -- --repo-only
 ```
 
-Latest verified results in this workspace (Phase 7):
+Latest verified results in this workspace (feature branch `feature/wavely-sender-mobile-motion`, incremental enhancements on top of Phase 7):
 
-- **`npm test`: 146 tests passed, 0 failed** across:
-  - `tests/validation.test.js` — bottle schema/limits, message schema (7 categories, 5 appearances + aliases), required sender/content, anonymous/invisible rejection, 600-code-point limit, plain-text/XSS handling, status update validation, ID validators.
+- **`npm test`: 155 tests passed, 0 failed** across:
+  - `tests/validation.test.js` — bottle schema/limits, message schema (7 categories, 5 appearances + aliases), required sender/content/Facebook URL/consent, strict Facebook URL allowlist/canonicalization, anonymous/invisible rejection, 600-code-point limit, plain-text/XSS handling, status update validation, ID validators.
   - `tests/security.test.js` — IDs, owner keys, SHA-256 hashing, timing-safe verify, bearer parsing, client identifier hashing, rate limit pipeline, Redis config/commands/errors.
   - `tests/request.test.js` — query parsing, origin forwarding/fallbacks, bounded JSON body reader.
   - `tests/bottles.test.js` — bottle persistence, collision retry/cleanup, normalization, serializers, update merge, delete, timestamps, hashed owner key.
@@ -664,8 +685,10 @@ Latest verified results in this workspace (Phase 7):
   - `tests/phase6.test.js` — Asia/Manila target timezone math, countdown state before/at/after target, zero-clamping, celebration copy, timer stop behavior, privacy/terms content coverage and stale-copy absence, homepage/bottle/unavailable metadata, Vercel CSP/HSTS/COOP headers, HTTP helper headers, and dialog focus restoration after close/Escape-style events.
   - `tests/deployment.test.js` — `vercel.json` static output/rewrite/Singapore region/no invented build command, placeholder-only `.env.example`, and `scripts/preflight.mjs` success/failure/secret-redaction behavior.
   - `tests/typography.test.js` — self-hosted Fraunces/Instrument Sans WOFF2 assets and OFL licenses, Latin/Latin-ext `@font-face` unicode ranges, local preloads, removal of Google Fonts, tightened self-only CSP, and story card/inline artwork font wiring.
+  - `tests/enhancements.test.js` — required sender/Facebook/consent contract, exact validation messages, strict URL rejection cases, canonicalization, legacy message compatibility and fallback copy, owner/public visibility rules (including no consent leakage), frontend form labels/order/disclosure/checkbox copy, mobile preview relocation and safe-area/reduced-motion CSS, and global error-handling hooks.
 - **`npm run check`: passed** for `scripts/preflight.mjs` and all backend and frontend modules, including `public/countdown.js`, `public/legal-content.js`, `public/share.js`, `public/owner-key.js`, `public/real-bottle.js`, and `lib/bottle-page.js`.
 - **`npm run preflight -- --repo-only`: passed (33/33 checks)** for Vercel config, required files, placeholder env example, and zero runtime dependencies.
+- **Incremental enhancement browser QA (local Node harness + mock Redis + `vercel.json` headers, headless Chrome via CDP): passed** with zero console/page/log errors and zero network failures: exact validation strings and focus order; failed 503 preserves fields/consent with no success overlay; delayed submit produces one POST despite double click; success overlay only after backend save; normalized stored URL and `consent: true`; legacy fallback in owner/public cards and viewers; owner-only 403 with no content/Facebook leak; link-access public response includes `facebookUrl`; mobile 390/320 form order (preview inline before privacy disclosure); 16px inputs, 48px submit, large consent hit area, long-URL wrapping; mobile viewer fits viewport with scrolling; no horizontal overflow at 320, 360, 375, 390, 414, 430, 768, 1024, 1280, and 1440px; reduced-motion computed animations/transitions disabled; normal motion tokens active; demo wish flow regression passed.
 - **Phase 7 live production smoke tests (production URL https://wavely-offcl.vercel.app, live Upstash `wavely-production`):**
   - **Live API smoke: 43/43 passed** — homepage/assets/headers/CSP/HSTS/COOP; 404 unavailable page; disposable bottle create/persist/shareUrl/owner key; absolute escaped bottle metadata; owner-only privacy 403/no leak; owner inbox; link-access visibility and switch-back; edit/appearance; read/saved; pause/resume; delete wish; permanent bottle delete and 404 afterward; 405/400 safe errors.
   - **Live browser UI smoke: 25/25 passed** — live homepage countdown/artwork/legal/focus/metadata/fonts; mobile 390px; UI creation with production link/owner key/backup; share dialog/story card/PNG download; visitor wish submission; owner-only reload privacy; owner-key recovery and inbox; customize edit persistence; delete confirmation/completion; deleted page 404; zero CSP/console/page/log errors.

@@ -211,7 +211,9 @@ test("legal content covers privacy, visibility, access, and deletion without sta
   assert.match(privacy, /person operating this WAVELY deployment may access stored/);
   assert.match(privacy, /not end-to-end encrypted/);
   assert.match(privacy, /does not use analytics/);
-  assert.match(privacy, /Display names are not verified/);
+  assert.match(privacy, /Display names and Facebook links are not verified/);
+  assert.match(privacy, /Facebook profile link/);
+  assert.match(privacy, /does not fetch or verify Facebook profiles/);
 
   const terms = LEGAL_CONTENT.terms.body;
   assert.match(terms, /does not provide complete anonymity/);

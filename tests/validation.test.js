@@ -15,6 +15,7 @@ import {
   escapeHtml,
   isValidBottleId,
   isValidMessageId,
+  normalizeFacebookProfileUrl,
   sanitizePlainText,
   validateBottleCreate,
   validateBottleId,
@@ -272,14 +273,17 @@ test("message schema exposes the exact Phase 2 categories and note appearances",
   assert.equal(MESSAGE_APPEARANCES, NOTE_APPEARANCES);
   assert.equal(LIMITS.messageContent, 600);
   assert.equal(LIMITS.senderName, 40);
+  assert.equal(LIMITS.facebookUrl, 2048);
 });
 
 function validMessageInput(overrides = {}) {
   return {
     senderName: "  Joshua  ",
+    facebookUrl: "  https://www.facebook.com/joshua.profile  ",
     content: "  Wishing you happiness and success in 2027!  ",
     category: "new-beginnings",
     appearance: "classic",
+    consent: true,
     ...overrides,
   };
 }
@@ -296,10 +300,141 @@ test("validateMessageInput returns sanitized plain text with category and appear
 
   assert.deepEqual(result, {
     senderName: "Sam",
+    facebookUrl: "https://www.facebook.com/joshua.profile",
     content: "May the new year bring you quiet joy.\n\nAnd good coffee.",
     category: "dreams-wishes",
     appearance: "starlight",
+    consent: true,
   });
+});
+
+test("validateMessageInput accepts only safe HTTPS Facebook profile URLs on the allowlist", () => {
+  const valid = [
+    ["https://facebook.com/jane.doe", "https://facebook.com/jane.doe"],
+    ["https://www.facebook.com/your.profile", "https://www.facebook.com/your.profile"],
+    ["https://m.facebook.com/jane.doe/", "https://m.facebook.com/jane.doe/"],
+    ["https://web.facebook.com/jane.doe?mibextid=abc", "https://web.facebook.com/jane.doe"],
+    ["https://fb.com/jane.doe", "https://fb.com/jane.doe"],
+    ["https://www.fb.com/jane.doe", "https://www.fb.com/jane.doe"],
+    [
+      "https://www.facebook.com/profile.php?id=100012345678901",
+      "https://www.facebook.com/profile.php?id=100012345678901",
+    ],
+    [
+      "https://m.facebook.com/profile.php?id=12345&mibextid=abc#fragment",
+      "https://m.facebook.com/profile.php?id=12345",
+    ],
+    ["  HTTPS://WWW.FACEBOOK.COM/Jane.Doe  ", "https://www.facebook.com/Jane.Doe"],
+  ];
+
+  for (const [input, expected] of valid) {
+    assert.equal(normalizeFacebookProfileUrl(input), expected, input);
+    assert.equal(
+      validateMessageInput(validMessageInput({ facebookUrl: input })).facebookUrl,
+      expected,
+      input,
+    );
+  }
+
+  const invalid = [
+    undefined,
+    null,
+    "",
+    "   ",
+    "http://facebook.com/jane.doe",
+    "https://facebook.com.evil.example/jane.doe",
+    "https://evil.example/facebook.com/jane.doe",
+    "https://facebook.com@evil.example/jane.doe",
+    "https://evil.example@facebook.com/jane.doe",
+    "https://facebook.com:8443/jane.doe",
+    "https://facebook.com./jane.doe",
+    "https://www.facebook.com\\@evil.example/jane.doe",
+    "javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "not a url",
+    "https://facebook.com/",
+    "https://facebook.com/groups/some-group",
+    "https://facebook.com/jane.doe/posts/123",
+    "https://facebook.com/jane%2Fdoe",
+    "https://facebook.com/jane doe",
+    "https://facebook.com/profile.php",
+    "https://facebook.com/profile.php?id=",
+    "https://facebook.com/profile.php?id=abc",
+    "https://facebook.com/profile.php?id=123&id=456",
+    "https://facebook.com/" + "a".repeat(2030),
+    12345,
+    {},
+  ];
+
+  for (const facebookUrl of invalid) {
+    const input = validMessageInput();
+    if (facebookUrl === undefined) {
+      delete input.facebookUrl;
+    } else {
+      input.facebookUrl = facebookUrl;
+    }
+    assert.throws(
+      () => validateMessageInput(input),
+      (error) => {
+        assert.ok(validationFields(error).includes("facebookUrl"), JSON.stringify(facebookUrl));
+        assert.equal(
+          error.errors.find((entry) => entry.field === "facebookUrl")?.message,
+          "Please provide a valid Facebook profile URL.",
+        );
+        return true;
+      },
+      JSON.stringify(facebookUrl),
+    );
+  }
+});
+
+test("validateMessageInput requires explicit consent and exact friendly field messages", () => {
+  for (const consent of [undefined, null, false, "true", 1, {}]) {
+    const input = validMessageInput();
+    if (consent === undefined) {
+      delete input.consent;
+    } else {
+      input.consent = consent;
+    }
+    assert.throws(
+      () => validateMessageInput(input),
+      (error) => {
+        assert.ok(validationFields(error).includes("consent"), JSON.stringify(consent));
+        assert.equal(
+          error.errors.find((entry) => entry.field === "consent")?.message,
+          "Please confirm that you understand how your information and message will be shared.",
+        );
+        return true;
+      },
+      JSON.stringify(consent),
+    );
+  }
+
+  for (const senderName of ["", "   ", "\u200B\uFEFF"]) {
+    assert.throws(
+      () => validateMessageInput(validMessageInput({ senderName })),
+      (error) => {
+        assert.equal(
+          error.errors.find((entry) => entry.field === "senderName")?.message,
+          "Please enter your name.",
+        );
+        return true;
+      },
+    );
+  }
+
+  for (const content of ["", "   \n\n  ", "\u200B\u2060"]) {
+    assert.throws(
+      () => validateMessageInput(validMessageInput({ content })),
+      (error) => {
+        assert.equal(
+          error.errors.find((entry) => entry.field === "content")?.message,
+          "Please write a message before sending.",
+        );
+        return true;
+      },
+    );
+  }
 });
 
 test("validateMessageInput accepts every canonical category and note appearance", () => {

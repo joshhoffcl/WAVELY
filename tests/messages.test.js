@@ -28,9 +28,11 @@ const FIXED_NOW = () => new Date("2026-12-29T10:00:00.000Z");
 function validMessageInput(overrides = {}) {
   return {
     senderName: "Joshua",
+    facebookUrl: "https://www.facebook.com/joshua.profile",
     content: "Wishing you happiness and success in 2027!",
     category: "new-beginnings",
     appearance: "champagne",
+    consent: true,
     ...overrides,
   };
 }
@@ -95,12 +97,14 @@ test("createMessageRecord stores a complete message in the bottle messages hash 
   assert.deepEqual(record, {
     id: messageId,
     senderName: "Joshua",
+    facebookUrl: "https://www.facebook.com/joshua.profile",
     content: "Wishing you happiness and success in 2027!",
     category: "new-beginnings",
     appearance: "champagne",
     createdAt: "2026-12-29T10:00:00.000Z",
     isRead: false,
     isSaved: false,
+    consent: true,
   });
 
   const stored = redis.getHash(bottleMessagesKey(BOTTLE_ID));
@@ -406,6 +410,36 @@ test("normalizeStoredMessage handles safe fallbacks and corrupt stored data", ()
   assert.equal(normalized.appearance, "classic");
   assert.equal(normalized.isRead, true);
   assert.equal(normalized.isSaved, true);
+  assert.equal(normalized.facebookUrl, "");
+  assert.equal(normalized.consent, false);
+
+  const legacy = normalizeStoredMessage(
+    JSON.stringify({
+      senderName: "Legacy",
+      content: "An older wish without a Facebook profile link.",
+      category: "new-beginnings",
+      appearance: "classic",
+      createdAt: "2026-12-29T10:00:00.000Z",
+    }),
+    "LegacyMsg1234567",
+  );
+  assert.equal(legacy.facebookUrl, "");
+  assert.equal(legacy.consent, false);
+  assert.equal(toOwnerMessage(legacy).facebookUrl, "");
+  assert.equal(toPublicMessage(legacy).facebookUrl, "");
+
+  const unsafeStored = normalizeStoredMessage(
+    JSON.stringify({
+      senderName: "Stored",
+      facebookUrl: "javascript:alert(1)",
+      content: "A stored wish.",
+      category: "new-beginnings",
+      appearance: "classic",
+      createdAt: "2026-12-29T10:00:00.000Z",
+    }),
+    "UnsafeMsg1234567",
+  );
+  assert.equal(unsafeStored.facebookUrl, "");
 
   assert.throws(() => normalizeStoredMessage("not json", "FallbackMsg12345"), StoreRequestError);
   assert.throws(() => normalizeStoredMessage("[]", "FallbackMsg12345"), StoreRequestError);
@@ -416,18 +450,21 @@ test("public serialization omits owner status fields and never exposes secrets",
   const record = {
     id: "MessageId1234567",
     senderName: "Joshua",
+    facebookUrl: "https://www.facebook.com/joshua.profile",
     content: "Wishing you happiness.",
     category: "new-beginnings",
     appearance: "champagne",
     createdAt: "2026-12-29T10:00:00.000Z",
     isRead: true,
     isSaved: true,
+    consent: true,
     ownerKeyHash: "secret",
   };
 
   assert.deepEqual(toPublicMessage(record), {
     id: "MessageId1234567",
     senderName: "Joshua",
+    facebookUrl: "https://www.facebook.com/joshua.profile",
     content: "Wishing you happiness.",
     category: "new-beginnings",
     appearance: "champagne",
@@ -435,9 +472,11 @@ test("public serialization omits owner status fields and never exposes secrets",
   });
   assert.equal("isRead" in toPublicMessage(record), false);
   assert.equal("isSaved" in toPublicMessage(record), false);
+  assert.equal("consent" in toPublicMessage(record), false);
   assert.deepEqual(toOwnerMessage(record), {
     id: "MessageId1234567",
     senderName: "Joshua",
+    facebookUrl: "https://www.facebook.com/joshua.profile",
     content: "Wishing you happiness.",
     category: "new-beginnings",
     appearance: "champagne",
@@ -446,6 +485,7 @@ test("public serialization omits owner status fields and never exposes secrets",
     isSaved: true,
   });
   assert.equal("ownerKeyHash" in toOwnerMessage(record), false);
+  assert.equal("consent" in toOwnerMessage(record), false);
   assert.equal(toPublicMessage(null), null);
   assert.equal(toOwnerMessage(null), null);
 });
@@ -484,6 +524,8 @@ test("updateMessageRecord changes only requested status fields and preserves mes
   assert.equal(unread.isRead, false);
   assert.equal(unread.isSaved, true);
   assert.equal(unread.senderName, "Maya");
+  assert.equal(unread.facebookUrl, "https://www.facebook.com/joshua.profile");
+  assert.equal(unread.consent, true);
   assert.equal(unread.content, "Keep every field.");
   assert.equal(unread.category, "new-beginnings");
   assert.equal(unread.appearance, "champagne");

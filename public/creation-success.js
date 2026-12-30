@@ -37,9 +37,9 @@ export function renderCreationSuccess(
   const link = buildBottleUrl(bottle.id, window.location.origin);
   const savedKeyNote = keyPersisted
     ? "We’ve also saved this key in this browser so you can return to your bottle here. The server stores only a hash of it."
-    : "Your browser blocked local storage. Copy this key now — you’ll need it to manage your bottle on another device or after refreshing.";
+    : "Your browser blocked local storage. Copy this key now - you’ll need it to manage your bottle on another device or after refreshing.";
 
-  document.title = "Bottle created — WAVELY";
+  document.title = "Bottle created - WAVELY";
 
   container.innerHTML = `<div class="container app-container">
     <div class="creation-success" data-creation-success>
@@ -79,7 +79,7 @@ export function renderCreationSuccess(
 
         <section class="creation-key-card creation-key-card--key" aria-labelledby="creation-key-title">
           <h2 id="creation-key-title">Save this key somewhere safe.</h2>
-          <p class="creation-key-card__copy">This is the only time we’ll show it. Use it to manage your bottle on another device — never share it.</p>
+          <p class="creation-key-card__copy">This is the only time we’ll show it. Use it to manage your bottle on another device - never share it.</p>
           <div class="share-link-row">
             <input id="creation-key-input" type="text" readonly value="${escapeHtml(ownerKey)}" aria-label="Private owner key" spellcheck="false" autocomplete="off">
             <button class="button button--secondary button--compact" type="button" id="creation-copy-key">${iconMarkup("copy")}<span>Copy Key</span></button>

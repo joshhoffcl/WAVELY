@@ -735,7 +735,7 @@ test("page API renders a dynamic bottle page with escaped metadata and no privat
   const html = res.body;
   assert.match(html, /<title>Maya &amp; &quot;Co&quot; &lt;x&gt;&#39;s New Year 2027 Bottle \| WAVELY<\/title>/);
   assert.match(html, /<meta property="og:title" content="Maya &amp; &quot;Co&quot; &lt;x&gt;&#39;s New Year 2027 Bottle \| WAVELY">/);
-  assert.match(html, /<meta name="description" content="&quot;&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; 2027&quot; — Leave a little wish inside Maya &amp; &quot;Co&quot; &lt;x&gt;&#39;s New Year 2027 bottle\.">/);
+  assert.match(html, /<meta name="description" content="&quot;&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; 2027&quot; - Leave a little wish inside Maya &amp; &quot;Co&quot; &lt;x&gt;&#39;s New Year 2027 bottle\.">/);
   assert.match(html, /<meta property="og:description"/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
   assert.match(html, /<link rel="canonical" href="https:\/\/wavely\.example\/b\/AbCdEfGhIjKlMnOp">/);

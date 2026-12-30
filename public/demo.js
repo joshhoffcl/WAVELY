@@ -182,7 +182,7 @@ export const SAMPLE_MESSAGES = Object.freeze([
     id: "sample-3",
     senderName: "Priya",
     content:
-      "I hope this year brings you the kind of luck that feels like quiet confidence — and maybe a window seat on every flight.",
+      "I hope this year brings you the kind of luck that feels like quiet confidence - and maybe a window seat on every flight.",
     category: "dreams-wishes",
     noteStyle: "champagne",
     receivedAt: "2026-12-27T19:20:00.000Z",
@@ -204,7 +204,7 @@ export const SAMPLE_MESSAGES = Object.freeze([
     id: "sample-5",
     senderName: "Amara",
     content:
-      "You are braver than you think and closer than you feel. Keep going — good things are already on their way.",
+      "You are braver than you think and closer than you feel. Keep going - good things are already on their way.",
     category: "encouragement",
     noteStyle: "ocean",
     receivedAt: "2026-12-26T21:48:00.000Z",

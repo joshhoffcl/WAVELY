@@ -313,7 +313,7 @@ function renderWishView(container, { stateOverride } = {}) {
           <a class="button button--ghost" href="#/visitor">Cancel</a>
           <button class="button button--primary" type="submit" id="wish-submit">Send My Wish ${arrowIcon()}</button>
         </div>
-        <p class="demo-note demo-note--center">Frontend demo only — your wish is added to this tab’s preview and is not sent to a server.</p>
+        <p class="demo-note demo-note--center">Frontend demo only - your wish is added to this tab’s preview and is not sent to a server.</p>
       </form>
 
       <aside class="wish-preview" aria-label="Live note preview">
@@ -330,7 +330,7 @@ function renderWishView(container, { stateOverride } = {}) {
             <p class="note-preview__content is-placeholder" id="wish-preview-content">Your wish will appear here as you write…</p>
             <div class="note-preview__footer">
               <div>
-                <p class="note-preview__signature is-placeholder" id="wish-preview-signature">— Your name</p>
+                <p class="note-preview__signature is-placeholder" id="wish-preview-signature">- Your name</p>
                 <p class="note-preview__date">New Year 2027</p>
               </div>
               <span class="note-preview__seal" aria-hidden="true">W</span>
@@ -388,7 +388,7 @@ function renderWishView(container, { stateOverride } = {}) {
     }
     if (previewSignature) {
       const name = draft.senderName.trim();
-      previewSignature.textContent = name ? `— ${name}` : "— Your name";
+      previewSignature.textContent = name ? `- ${name}` : "- Your name";
       previewSignature.classList.toggle("is-placeholder", !name);
     }
   };

@@ -115,7 +115,7 @@ export function buildOwnerKeyBackup({
   const owner = typeof ownerName === "string" && ownerName.trim() ? ownerName.trim() : "Bottle owner";
   const safeLink = typeof link === "string" ? link.trim() : "";
   return [
-    "WAVELY 2027 — PRIVATE OWNER KEY BACKUP",
+    "WAVELY 2027 - PRIVATE OWNER KEY BACKUP",
     "=======================================",
     "",
     "Keep this file private. Anyone with this owner key can edit, share, or delete your bottle.",

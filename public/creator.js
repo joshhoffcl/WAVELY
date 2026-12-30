@@ -163,7 +163,7 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
   const draft = { ...sourceDraft };
   const isEdit = mode === "edit" && state.hasBottle;
 
-  document.title = "Bottle Studio — WAVELY";
+  document.title = "Bottle Studio - WAVELY";
 
   container.innerHTML = `<div class="container app-container">
     <div class="studio-header">
@@ -257,7 +257,7 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
             <span class="studio-step">04</span>
             <div>
               <h2 id="creator-decoration-title">Bottle decoration</h2>
-              <p>Add a little sparkle — or keep it quiet.</p>
+              <p>Add a little sparkle - or keep it quiet.</p>
             </div>
           </div>
           <fieldset class="option-fieldset">
@@ -290,7 +290,7 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
           <button class="button button--secondary" type="button" id="creator-preview">${iconMarkup("eye")}<span>Preview Bottle</span></button>
           <button class="button button--primary" type="submit" id="creator-submit">${isEdit ? "Update My Bottle" : "Create My Bottle"}</button>
         </div>
-        <p class="demo-note demo-note--center">${isEdit ? "Frontend demo only — your bottle lives in this browser tab and is not saved to a server." : "Your bottle is stored securely. You’ll get a private owner key to manage it."}</p>
+        <p class="demo-note demo-note--center">${isEdit ? "Frontend demo only - your bottle lives in this browser tab and is not saved to a server." : "Your bottle is stored securely. You’ll get a private owner key to manage it."}</p>
       </form>
 
       <aside class="studio-preview" aria-label="Live bottle preview">

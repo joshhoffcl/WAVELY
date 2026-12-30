@@ -181,7 +181,7 @@ function renderUnavailable(container) {
   const status = state.error?.status ?? 404;
   const temporary = status >= 500;
   setRealState(container, temporary ? "unavailable" : "not-found");
-  document.title = temporary ? "The tide is out for a moment — WAVELY" : "Bottle unavailable — WAVELY";
+  document.title = temporary ? "The tide is out for a moment - WAVELY" : "Bottle unavailable - WAVELY";
 
   container.innerHTML = `<div class="container app-container">
     <div class="state-view unavailable-state">
@@ -202,7 +202,7 @@ function renderUnavailable(container) {
 
 function renderDeleted(container) {
   setRealState(container, "deleted");
-  document.title = "Bottle deleted — WAVELY";
+  document.title = "Bottle deleted - WAVELY";
   container.innerHTML = `<div class="container app-container">
     <div class="state-view no-bottle-state" data-real-deleted>
       <div class="state-view__art state-view__art--small" aria-hidden="true">${createBottleArtwork({ notes: [], glow: 0.1, decorative: true, idPrefix: "wavely-real-deleted" })}</div>
@@ -1198,7 +1198,7 @@ function wireCustomizePanel(container, bottle) {
     }
     if (previewHint) {
       previewHint.textContent = draft.note.trim()
-        ? "Live preview — save changes to publish."
+        ? "Live preview - save changes to publish."
         : "Add a short note to welcome visitors.";
     }
     const previewSvg = previewArt?.querySelector("svg");
@@ -1527,8 +1527,8 @@ function updateOwnerInboxDom(container) {
   const unreadElement = container.querySelector("#stat-unread");
   const savedElement = container.querySelector("#stat-saved");
   if (totalElement) totalElement.textContent = String(loaded ? stats.total : bottle.messageCount);
-  if (unreadElement) unreadElement.textContent = loaded ? String(stats.unread) : "—";
-  if (savedElement) savedElement.textContent = loaded ? String(stats.saved) : "—";
+  if (unreadElement) unreadElement.textContent = loaded ? String(stats.unread) : "-";
+  if (savedElement) savedElement.textContent = loaded ? String(stats.saved) : "-";
 
   const wishCount = container.querySelector("#owner-wish-count");
   const wishCountLabel = container.querySelector("#owner-wish-count-label");
@@ -1771,7 +1771,7 @@ function openMessageViewer(messageId, { readOnly = false } = {}) {
   }
   if (category) category.textContent = getMessageCategoryName(message.category);
   if (content) content.textContent = message.content;
-  if (sender) sender.textContent = `— ${message.senderName}`;
+  if (sender) sender.textContent = `- ${message.senderName}`;
   if (date) date.textContent = `Received ${formatDate(message.createdAt, { long: true })}`;
   if (styleLabel) styleLabel.textContent = getMessageAppearanceName(message.appearance);
 
@@ -1909,7 +1909,7 @@ function renderOwnerView(container) {
     bottle.note.trim() || "No introductory note yet. Use Edit Bottle to add one.";
   const bottleLink = getOwnerBottleLink();
   const createdLabel = formatBottleCreatedLabel(bottle);
-  const statusLabel = paused ? "Paused — not accepting new wishes" : "Accepting new wishes";
+  const statusLabel = paused ? "Paused - not accepting new wishes" : "Accepting new wishes";
 
   container.innerHTML = `<div class="container app-container" data-owner-view>
     <header class="owner-header">
@@ -1923,7 +1923,7 @@ function renderOwnerView(container) {
       </div>
       <div class="owner-header__aside">
         <button class="button button--ghost button--compact" type="button" id="owner-preview-visitor">Preview as visitor ${arrowIcon()}</button>
-        <p class="demo-note">Your owner key is saved in this browser. Download a private backup — WAVELY can’t recover it if you lose it.</p>
+        <p class="demo-note">Your owner key is saved in this browser. Download a private backup - WAVELY can’t recover it if you lose it.</p>
       </div>
     </header>
 
@@ -2001,11 +2001,11 @@ function renderOwnerView(container) {
             <span class="stat-card__label">Total wishes</span>
           </div>
           <div class="stat-card">
-            <span class="stat-card__value" id="stat-unread">${loaded ? stats.unread : "—"}</span>
+            <span class="stat-card__value" id="stat-unread">${loaded ? stats.unread : "-"}</span>
             <span class="stat-card__label">Waiting to be opened</span>
           </div>
           <div class="stat-card">
-            <span class="stat-card__value" id="stat-saved">${loaded ? stats.saved : "—"}</span>
+            <span class="stat-card__value" id="stat-saved">${loaded ? stats.saved : "-"}</span>
             <span class="stat-card__label">Saved messages</span>
           </div>
         </div>
@@ -2024,7 +2024,7 @@ function renderOwnerView(container) {
             <h3 class="owner-key-panel__title">Owner key backup</h3>
             <span class="real-chip">Private</span>
           </div>
-          <p class="owner-key-panel__copy">Keep this key private — anyone with it can edit, share, or delete your bottle.</p>
+          <p class="owner-key-panel__copy">Keep this key private - anyone with it can edit, share, or delete your bottle.</p>
           <p class="owner-key-panel__warning" id="owner-key-warning">${escapeHtml(OWNER_KEY_BACKUP_WARNING)}</p>
           <div class="owner-key-panel__actions">
             <button class="button button--secondary button--compact" type="button" id="owner-copy-key">${iconMarkup("copy")}<span>Copy Owner Key</span></button>

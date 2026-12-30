@@ -131,7 +131,7 @@ function renderOwnerView(container, { stateOverride } = {}) {
       </div>
       <div class="owner-header__aside">
         <button class="button button--ghost button--compact" type="button" id="owner-preview-visitor">Preview as visitor ${arrowIcon()}</button>
-        <p class="demo-note">Frontend demo — changes stay in this tab.</p>
+        <p class="demo-note">Frontend demo - changes stay in this tab.</p>
       </div>
     </header>
 
@@ -427,7 +427,7 @@ function renderOwnerView(container, { stateOverride } = {}) {
     }
     if (category) category.textContent = getCategoryName(message.category);
     if (content) content.textContent = message.content;
-    if (sender) sender.textContent = `— ${message.senderName}`;
+    if (sender) sender.textContent = `- ${message.senderName}`;
     if (date) date.textContent = `Received ${formatDate(message.receivedAt, { long: true })}`;
     if (styleLabel) styleLabel.textContent = getNoteStyleName(message.noteStyle);
 

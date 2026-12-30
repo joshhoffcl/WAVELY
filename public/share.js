@@ -897,12 +897,12 @@ export function openShareDialog(bottle, options = {}) {
   if (dialogCopy) {
     dialogCopy.textContent = isReal
       ? `Send this link to the people you love. They can open ${bottle.ownerName}’s bottle and leave a New Year wish.`
-      : `Send this link to the people you love. They don’t need an account — just a name and a wish for ${bottle.ownerName}.`;
+      : `Send this link to the people you love. They don’t need an account - just a name and a wish for ${bottle.ownerName}.`;
   }
   if (linkNote) {
     linkNote.textContent = isReal
       ? "Anyone with this link can open your bottle. Your owner key is never included."
-      : "Demo link placeholder — create a real bottle in Bottle Studio to get a live link.";
+      : "Demo link placeholder - create a real bottle in Bottle Studio to get a live link.";
   }
 
   if (copyButton) {
@@ -928,12 +928,12 @@ export function openShareDialog(bottle, options = {}) {
     nativeButton.onclick = async () => {
       try {
         const result = await shareLink({
-          title: `${bottle.title} — WAVELY`,
+          title: `${bottle.title} - WAVELY`,
           text: `Open ${bottle.ownerName}’s New Year 2027 WAVELY bottle and leave a little wish.`,
           url: link,
         });
         if (result === "copied") {
-          showToast("Link copied — paste it wherever you’d like to share.", { tone: "success" });
+          showToast("Link copied - paste it wherever you’d like to share.", { tone: "success" });
         } else if (result === "shared") {
           showToast("Shared.", { tone: "success" });
         }
@@ -994,7 +994,7 @@ export function initShare({ onNotify } = {}) {
   buttons.forEach((button) => {
     button.addEventListener("click", async () => {
       const payload = {
-        title: "WAVELY — New Year 2027",
+        title: "WAVELY - New Year 2027",
         text: "A new year. A thousand wishes. Let your wishes find their way.",
         url: window.location.href.split("#")[0],
       };

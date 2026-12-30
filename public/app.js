@@ -14,11 +14,11 @@ import { initShare } from "./share.js";
 import { openDialog, prefersReducedMotion, showToast, wireDialog } from "./ui.js";
 
 const VIEW_TITLES = Object.freeze({
-  home: "WAVELY — Let your wishes find their way.",
-  create: "Bottle Studio — WAVELY",
-  owner: "My Bottle — WAVELY",
-  visitor: "A Bottle for You — WAVELY",
-  wish: "Leave a Wish — WAVELY",
+  home: "WAVELY - Let your wishes find their way.",
+  create: "Bottle Studio - WAVELY",
+  owner: "My Bottle - WAVELY",
+  visitor: "A Bottle for You - WAVELY",
+  wish: "Leave a Wish - WAVELY",
 });
 
 const VALID_VIEWS = new Set(["home", "create", "owner", "visitor", "wish"]);

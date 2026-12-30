@@ -98,7 +98,7 @@ export function renderRealWishView(
       : `Only ${bottle.ownerName} can read your wish.`;
 
   container.dataset.realState = preview ? "visitor-preview-wish" : "visitor-wish";
-  document.title = `Leave a Wish — ${bottle.ownerName}'s 2027 Bottle | WAVELY`;
+  document.title = `Leave a Wish - ${bottle.ownerName}'s 2027 Bottle | WAVELY`;
 
   container.innerHTML = `<div class="container app-container" data-real-wish-view>
     ${preview ? `<div class="real-preview-banner" role="status">
@@ -181,7 +181,7 @@ export function renderRealWishView(
             <p class="note-preview__content is-placeholder" id="wish-preview-content">Your wish will appear here as you write…</p>
             <div class="note-preview__footer">
               <div>
-                <p class="note-preview__signature is-placeholder" id="wish-preview-signature">— Your name</p>
+                <p class="note-preview__signature is-placeholder" id="wish-preview-signature">- Your name</p>
                 <p class="note-preview__date">New Year 2027</p>
               </div>
               <span class="note-preview__seal" aria-hidden="true">W</span>
@@ -291,7 +291,7 @@ export function renderRealWishView(
     }
     if (previewSignature) {
       const name = draft.senderName.trim();
-      previewSignature.textContent = name ? `— ${name}` : "— Your name";
+      previewSignature.textContent = name ? `- ${name}` : "- Your name";
       previewSignature.classList.toggle("is-placeholder", !name);
     }
   };

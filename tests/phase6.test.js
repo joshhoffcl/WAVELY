@@ -279,21 +279,21 @@ test("bottle page template includes legal dialog, footer legal links, and comple
 
 test("unavailable page includes default description and social metadata with escaped origin", () => {
   const html = renderUnavailablePage({ status: 404, origin: "https://wavely.example" });
-  assert.match(html, /<title>Bottle unavailable — WAVELY<\/title>/);
+  assert.match(html, /<title>Bottle unavailable - WAVELY<\/title>/);
   assert.match(html, /<meta name="description" content="The link may be incomplete/);
   assert.match(html, /<meta name="robots" content="noindex">/);
   assert.match(html, /<link rel="canonical" href="https:\/\/wavely\.example\/">/);
-  assert.match(html, /<meta property="og:title" content="Bottle unavailable — WAVELY">/);
+  assert.match(html, /<meta property="og:title" content="Bottle unavailable - WAVELY">/);
   assert.match(html, /<meta property="og:description"/);
   assert.match(html, /<meta property="og:url" content="https:\/\/wavely\.example\/">/);
   assert.match(html, /<meta property="og:image" content="https:\/\/wavely\.example\/assets\/images\/og-wavely\.png">/);
   assert.match(html, /<meta property="og:image:width" content="1200">/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
-  assert.match(html, /<meta name="twitter:title" content="Bottle unavailable — WAVELY">/);
+  assert.match(html, /<meta name="twitter:title" content="Bottle unavailable - WAVELY">/);
   assert.match(html, /<meta name="twitter:image"/);
 
   const temporary = renderUnavailablePage({ status: 503, origin: "https://wavely.example" });
-  assert.match(temporary, /<title>The tide is out for a moment — WAVELY<\/title>/);
+  assert.match(temporary, /<title>The tide is out for a moment - WAVELY<\/title>/);
   assert.match(temporary, /<meta name="description" content="We couldn’t load this bottle right now/);
 
   const escaped = renderUnavailablePage({ status: 404, origin: 'https://wavely.example"><script>' });

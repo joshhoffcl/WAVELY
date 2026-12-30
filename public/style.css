@@ -842,13 +842,6 @@ main {
   letter-spacing: 0.03em;
 }
 
-.hero__note::before {
-  content: "";
-  width: 28px;
-  height: 1px;
-  background: rgba(217, 180, 106, 0.55);
-}
-
 .hero__art {
   position: relative;
   isolation: isolate;

@@ -244,7 +244,7 @@ export function renderSocialView(container, { query } = {}) {
             </div>
           </div>
           <div class="social-fields">
-            <div class="social-field-grid">
+            <div class="social-field-grid social-field-grid--formats">
               <div class="field">
                 <label class="field__label" for="social-design">Design</label>
                 <select class="field__input" id="social-design" name="design">${designOptions}</select>

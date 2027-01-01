@@ -399,11 +399,11 @@ function renderRoute({ initial = false } = {}) {
 function init() {
   initErrorHandling();
   document.documentElement.classList.add("js");
+  initHomeReveal();
   initMetadata();
   initNavigation();
   initHeaderState();
   initSkipLink();
-  initHomeReveal();
   initHomeArtwork();
   initCountdownSection();
   initGlobalDialogs();

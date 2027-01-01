@@ -175,10 +175,10 @@ export function renderCreatorView(container, { mode = "create", draft: initialDr
         <h1 class="app-title">${isEdit ? "Refine your bottle." : "Craft your bottle."}</h1>
         <p class="app-subtitle">Choose a look, write a few words, and watch your bottle take shape.</p>
       </div>
-      <div class="studio-header__meta">
-        <span class="demo-badge"><span class="demo-badge__dot"></span>${isEdit ? "Frontend demo" : "Secure bottle creation"}</span>
-        <p class="demo-note">${isEdit ? "Nothing is saved to a server." : "Your bottle is saved when you create it."}</p>
-      </div>
+      ${isEdit ? `<div class="studio-header__meta">
+        <span class="demo-badge"><span class="demo-badge__dot"></span>Frontend demo</span>
+        <p class="demo-note">Nothing is saved to a server.</p>
+      </div>` : ""}
     </div>
 
     <div class="studio-grid">

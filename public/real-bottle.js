@@ -973,7 +973,7 @@ function renderCustomizePreviewMarkup(draft) {
       <div>
         <h3 class="customize-preview__heading" id="customize-preview-heading">See your bottle take shape.</h3>
       </div>
-      <span class="stage-label stage-label--muted">Not saved yet</span>
+      <span class="stage-label stage-label--muted">Unsaved</span>
     </div>
     <div class="bottle-stage atmosphere--${escapeHtml(draft.atmosphere)}" id="customize-preview-stage" data-atmosphere="${escapeHtml(draft.atmosphere)}">
       <div class="bottle-stage__top">
